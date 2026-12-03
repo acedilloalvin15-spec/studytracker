@@ -13,7 +13,7 @@ const nextConfig = {
         source: '/downloads/studytrack.apk',
         headers: [
           { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
-          { key: 'Content-Disposition', value: 'attachment; filename="StudyTrack.apk"' },
+          { key: 'Content-Disposition', value: 'attachment; filename="FocusCadence.apk"' },
           { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
         ],
       },
