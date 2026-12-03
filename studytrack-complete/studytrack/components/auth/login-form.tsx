@@ -42,7 +42,7 @@ export function LoginForm() {
     <AuthSplitCard
       footer={
         <p>
-          New to Study Pulse?{' '}
+          New to Focus Cadence?{' '}
           <Link href="/signup" className="font-medium text-primary hover:underline">
             Create a free account
           </Link>
