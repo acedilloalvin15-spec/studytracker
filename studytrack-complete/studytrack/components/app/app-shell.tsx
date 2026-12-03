@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/logo'
-import { ThemeToggle } from '@/components/theme-toggle'
 import { NotificationBell } from '@/components/app/notification-bell'
 import { UserMenu } from '@/components/app/user-menu'
 import { MOBILE_NAV, NAV_ITEMS } from '@/components/app/nav-items'
@@ -56,7 +55,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/85 px-4 backdrop-blur md:h-16 md:justify-end md:px-8">
           <Logo href="/dashboard" className="md:hidden" />
           <div className="flex items-center gap-1">
-            <ThemeToggle />
             <NotificationBell />
             <UserMenu />
           </div>
