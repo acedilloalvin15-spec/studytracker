@@ -5,9 +5,10 @@ import { mutate } from 'swr'
 import { useCurrentUser } from '@/components/app/user-provider'
 import { clearOfflineData, getOfflineOwner, readAllOffline, setOfflineOwner } from '@/lib/offline'
 import { QUEUEABLE_TABLES, flushQueue } from '@/lib/offline-queue'
+import '@/lib/storage-migration'
 
 const PAGES = ['/dashboard', '/tasks', '/subjects', '/schedule', '/review', '/reviewers', '/calendar', '/settings']
-const WARM_KEY = 'studytrack-warm-at'
+const WARM_KEY = 'focuscadence-warm-at'
 const SIX_HOURS = 6 * 60 * 60 * 1000
 
 /** Keeps the saved copy of the data in step, sends offline changes, and saves pages for offline use. */

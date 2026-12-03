@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { mutate } from 'swr'
 import { createClient } from '@/lib/supabase/client'
 import { readOffline, saveOffline } from '@/lib/offline'
+import '@/lib/storage-migration'
 
 /*
  * Offline-friendly saving.
@@ -21,8 +22,8 @@ export type QueueOp =
   | { kind: 'clearPlan'; fromDate: string }
 export type WriteResult = 'synced' | 'queued' | 'failed'
 
-const QUEUE_KEY = 'studytrack-offline:__queue'
-const QUEUE_EVENT = 'studytrack-queue-changed'
+const QUEUE_KEY = 'focuscadence-offline:__queue'
+const QUEUE_EVENT = 'focuscadence-queue-changed'
 const ONLINE_TIMEOUT_MS = 10_000
 const FLUSH_TIMEOUT_MS = 20_000
 const TABLES: TableName[] = ['subjects', 'tasks', 'classes', 'exams', 'review_sessions']
