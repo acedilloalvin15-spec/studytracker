@@ -19,16 +19,16 @@ export const metadata: Metadata = {
         : 'http://localhost:3000'),
   ),
   title: {
-    default: 'Study Pulse — Never miss a deadline again',
-    template: '%s · Study Pulse',
+    default: 'Focus Cadence — Never miss a deadline again',
+    template: '%s · Focus Cadence',
   },
   description:
-    'Study Pulse is a free study planner for students. Track deadlines, organize your weekly class schedule, and get a smart review plan before every exam.',
+    'Focus Cadence is a free study planner for students. Track deadlines, organize your weekly class schedule, and get a smart review plan before every exam.',
   keywords: ['study planner', 'student planner', 'homework tracker', 'exam review', 'class schedule'],
-  applicationName: 'Study Pulse',
-  appleWebApp: { capable: true, title: 'Study Pulse', statusBarStyle: 'default' },
+  applicationName: 'Focus Cadence',
+  appleWebApp: { capable: true, title: 'Focus Cadence', statusBarStyle: 'default' },
   openGraph: {
-    title: 'Study Pulse — Never miss a deadline again',
+    title: 'Focus Cadence — Never miss a deadline again',
     description:
       'Track deadlines, plan your week, and review every subject before exams.',
     type: 'website',
@@ -59,7 +59,7 @@ export default function RootLayout({
         {/* Skip the splash instantly (before first paint) if it already played this session. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(sessionStorage.getItem('studytracker-splash-seen'))document.documentElement.setAttribute('data-splash','seen')}catch(e){}`,
+            __html: `try{if(sessionStorage.getItem('focuscadence-splash-seen'))document.documentElement.setAttribute('data-splash','seen')}catch(e){}`,
           }}
         />
       </head>
