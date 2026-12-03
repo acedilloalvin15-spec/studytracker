@@ -1,5 +1,5 @@
-/* Study Pulse service worker: keeps the app usable when there is no internet. */
-const VERSION = 'v2'
+/* Study Tracker service worker: keeps the app usable when there is no internet. */
+const VERSION = 'v3'
 const STATIC_CACHE = `studytrack-static-${VERSION}`
 const PAGE_CACHE = `studytrack-pages-${VERSION}`
 const OFFLINE_URL = '/offline'
