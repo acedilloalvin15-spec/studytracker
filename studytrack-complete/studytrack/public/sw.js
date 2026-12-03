@@ -1,7 +1,7 @@
-/* Study Tracker service worker: keeps the app usable when there is no internet. */
-const VERSION = 'v3'
-const STATIC_CACHE = `studytrack-static-${VERSION}`
-const PAGE_CACHE = `studytrack-pages-${VERSION}`
+/* Focus Cadence service worker: keeps the app usable when there is no internet. */
+const VERSION = 'v4'
+const STATIC_CACHE = `focuscadence-static-${VERSION}`
+const PAGE_CACHE = `focuscadence-pages-${VERSION}`
 const OFFLINE_URL = '/offline'
 const MAX_PAGES = 40
 const NETWORK_TIMEOUT_MS = 4000
@@ -19,13 +19,46 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keep = [STATIC_CACHE, PAGE_CACHE]
+      await migrateLegacyCaches()
       for (const key of await caches.keys()) {
-        if (key.startsWith('studytrack-') && !keep.includes(key)) await caches.delete(key)
+        if (key.startsWith('focuscadence-') && !keep.includes(key)) await caches.delete(key)
       }
       await self.clients.claim()
     })(),
   )
 })
+
+// The caches used to be called "studytrack-*". Carry the saved pages over so they still open offline
+// right after the update, then remove the old cache. An old cache is only deleted if the copy worked.
+// Logos and icons are NOT carried over, so the new branding shows immediately.
+function shouldCarryOver(url) {
+  const u = new URL(url)
+  return u.origin !== self.location.origin || u.pathname.startsWith('/_next/static/')
+}
+
+async function migrateLegacyCaches() {
+  const legacy = (await caches.keys()).filter((k) => k.startsWith('studytrack-')).sort().reverse() // newest first
+  for (const key of legacy) {
+    let copied = true
+    try {
+      const isPages = key.startsWith('studytrack-pages-')
+      const isStatic = key.startsWith('studytrack-static-')
+      if (isPages || isStatic) {
+        const from = await caches.open(key)
+        const to = await caches.open(isPages ? PAGE_CACHE : STATIC_CACHE)
+        for (const req of await from.keys()) {
+          if (isStatic && !shouldCarryOver(req.url)) continue
+          if (await to.match(req)) continue
+          const res = await from.match(req)
+          if (res) await to.put(req, res)
+        }
+      }
+    } catch {
+      copied = false
+    }
+    if (copied) await caches.delete(key)
+  }
+}
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'CACHE_PAGES') {
