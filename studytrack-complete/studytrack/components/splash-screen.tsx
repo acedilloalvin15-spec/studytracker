@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
-const KEY = 'studytracker-splash-seen'
+const KEY = 'focuscadence-splash-seen'
 
 /**
  * Animated logo splash shown once per browser session / app launch.
@@ -29,7 +29,7 @@ export function SplashScreen() {
   if (gone) return null
 
   return (
-    <div className="st-splash" role="status" aria-label="Loading Study Tracker">
+    <div className="st-splash" role="status" aria-label="Loading Focus Cadence">
       <div className="st-splash-logo" aria-hidden="true">
         {/* eslint-disable @next/next/no-img-element */}
         <img className="st-shadow" src="/brand/splash-shadow.png" alt="" />
