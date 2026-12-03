@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#f7f8fc',
+    background_color: '#ffffff',
     theme_color: '#4f46e5',
     shortcuts: [
       { name: 'Deadlines', short_name: 'Tasks', url: '/tasks', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },

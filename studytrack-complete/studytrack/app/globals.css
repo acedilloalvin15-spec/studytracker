@@ -135,3 +135,83 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 }
+
+/* ---------- Splash screen (animated Study Tracker logo) ---------- */
+.st-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  animation: st-splash-out 0.5s ease 2.6s forwards;
+}
+html[data-splash='seen'] .st-splash {
+  display: none;
+}
+.st-splash-logo {
+  position: relative;
+  width: min(78vw, 380px);
+  aspect-ratio: 1000 / 512;
+}
+.st-splash-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The pencil slides in from the right and "draws" its line as it goes. */
+.st-pencil {
+  transform-origin: 22.5% 63%;
+  animation: st-pencil 1.1s cubic-bezier(0.45, 0.1, 0.25, 1) 0.15s both, st-fadein 0.25s ease 0.15s both;
+}
+.st-shadow {
+  animation: st-line 1.1s cubic-bezier(0.45, 0.1, 0.25, 1) 0.15s both;
+}
+@keyframes st-pencil {
+  from { transform: translateX(62%) rotate(-5deg); }
+  to   { transform: translateX(0) rotate(0); }
+}
+@keyframes st-fadein {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes st-line {
+  from { clip-path: inset(0 0 0 84.5%); }
+  to   { clip-path: inset(0 0 0 17.5%); }
+}
+
+/* Wordmark wipes in left to right, then the year fades up. */
+.st-word {
+  animation: st-word 0.65s cubic-bezier(0.3, 0.7, 0.2, 1) 1.0s both;
+}
+.st-year {
+  animation: st-year 0.5s ease 1.55s both;
+}
+@keyframes st-word {
+  from { clip-path: inset(0 100% 0 0); opacity: 0; transform: translateY(8px); }
+  to   { clip-path: inset(0 0 0 0); opacity: 1; transform: translateY(0); }
+}
+@keyframes st-year {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes st-splash-out {
+  from { opacity: 1; visibility: visible; }
+  to   { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-pencil, .st-shadow, .st-word, .st-year {
+    animation: st-fade 0.4s ease both;
+  }
+  .st-splash { animation-delay: 1.4s; }
+}
+@keyframes st-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
