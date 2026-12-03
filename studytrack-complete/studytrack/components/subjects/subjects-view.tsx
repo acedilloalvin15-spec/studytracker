@@ -47,7 +47,7 @@ export function SubjectsView() {
     <>
       <PageHeader
         title="Subjects"
-        description="Your classes and their colors. Colors show up everywhere in Study Pulse."
+        description="Your classes and their colors. Colors show up everywhere in Focus Cadence."
         actions={
           <Button size="lg" onClick={openNew}>
             <Plus aria-hidden="true" /> Add subject
