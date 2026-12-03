@@ -49,10 +49,30 @@ export function AssistantView({
   const [reviewerId, setReviewerId] = useState('')
   const [sending, setSending] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLElement>(null)
 
+  // The chat is a full-screen overlay: freeze the page behind it so the screen cannot be dragged
+  // sideways or bounce up and down. Only the message list scrolls.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const html = document.documentElement
+    const body = document.body
+    const prev = [html.style.overflow, body.style.overflow, html.style.overscrollBehavior, body.style.overscrollBehavior]
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    html.style.overscrollBehavior = 'none'
+    body.style.overscrollBehavior = 'none'
+    return () => {
+      html.style.overflow = prev[0]
+      body.style.overflow = prev[1]
+      html.style.overscrollBehavior = prev[2]
+      body.style.overscrollBehavior = prev[3]
+    }
+  }, [])
+
+  // Scroll only the message list (not the whole page) to the newest message.
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [messages, sending])
 
   async function send(text: string) {
@@ -130,7 +150,7 @@ export function AssistantView({
   const canSend = input.trim().length > 0 && !sending
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background">
+    <div className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden overscroll-none bg-background">
       <header className="flex h-14 shrink-0 items-center justify-between border-b px-3">
         <Link href="/dashboard" aria-label="Back" className="flex size-10 items-center justify-center rounded-full hover:bg-muted">
           <ArrowLeft className="size-5" />
@@ -150,8 +170,8 @@ export function AssistantView({
         </button>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-4 py-4">
-        <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <main ref={scrollRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4">
+        <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col gap-4">
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-6 pt-6">
               <div className="flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-blue-500 text-white shadow-lg">
@@ -193,17 +213,17 @@ export function AssistantView({
           {messages.map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
-                <div className="max-w-[80%] whitespace-pre-wrap rounded-3xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
+                <div className="max-w-[80%] min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-3xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
                   {m.content}
                 </div>
               </div>
             ) : (
-              <div key={m.id} className="flex gap-3">
+              <div key={m.id} className="flex min-w-0 gap-3">
                 <div className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-blue-500 text-white">
                   <Sparkles className="size-3.5" />
                 </div>
                 <div className="flex min-w-0 max-w-[85%] flex-col gap-1">
-                  <div className="whitespace-pre-wrap text-sm leading-relaxed">{m.content}</div>
+                  <div className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{m.content}</div>
                   {m.content && (
                     <div className="flex gap-1 text-muted-foreground">
                       <button type="button" aria-label="Copy" onClick={() => copy(m)} className="rounded-full p-1.5 hover:bg-muted">
@@ -246,7 +266,6 @@ export function AssistantView({
               <Typing />
             </div>
           )}
-          <div ref={bottomRef} />
         </div>
       </main>
 
@@ -258,7 +277,7 @@ export function AssistantView({
               <select
                 value={reviewerId}
                 onChange={(e) => setReviewerId(e.target.value)}
-                className="max-w-[60%] rounded-full border bg-background px-2 py-1 text-xs text-foreground"
+                className="max-w-[60%] rounded-full border bg-background px-2 py-1 text-base text-foreground"
               >
                 <option value="">None</option>
                 {reviewers.map((r) => (
@@ -282,7 +301,7 @@ export function AssistantView({
               placeholder="Ask anything…"
               maxLength={1000}
               disabled={sending}
-              className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+              className="min-w-0 flex-1 bg-transparent py-1.5 text-base outline-none placeholder:text-muted-foreground"
             />
             <button
               type="submit"
