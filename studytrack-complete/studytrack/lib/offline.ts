@@ -1,5 +1,9 @@
+import '@/lib/storage-migration'
+
 // Helpers that keep a copy of the student's data on the device so the app can be read offline.
-const PREFIX = 'studytrack-offline:'
+const PREFIX = 'focuscadence-offline:'
+// Names used before the app was renamed. Cleared on log out too, in case anything is left over.
+const LEGACY_PREFIX = 'studytrack-offline:'
 const OWNER_KEY = `${PREFIX}owner`
 
 export function saveOffline(key: string, data: unknown) {
@@ -55,9 +59,10 @@ export async function clearOfflineData() {
     const keys: string[] = []
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
-      if (k?.startsWith(PREFIX)) keys.push(k)
+      if (k?.startsWith(PREFIX) || k?.startsWith(LEGACY_PREFIX)) keys.push(k)
     }
     keys.forEach((k) => localStorage.removeItem(k))
+    localStorage.removeItem('focuscadence-offline-queue')
     localStorage.removeItem('studytrack-offline-queue')
   } catch {
     // Ignore.
@@ -65,7 +70,7 @@ export async function clearOfflineData() {
   try {
     if ('caches' in window) {
       const names = await caches.keys()
-      await Promise.all(names.filter((n) => n.startsWith('studytrack-pages-')).map((n) => caches.delete(n)))
+      await Promise.all(names.filter((n) => n.startsWith('focuscadence-pages-') || n.startsWith('studytrack-pages-')).map((n) => caches.delete(n)))
     }
   } catch {
     // Ignore.

@@ -4,10 +4,11 @@ import { toast } from 'sonner'
 import { mutate } from 'swr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { QueuedOp } from '@/lib/offline-ops'
+import '@/lib/storage-migration'
 
 // Changes made without internet wait here (in the phone's storage) and are sent when the connection returns.
-export const QUEUE_KEY = 'studytrack-offline-queue'
-const QUEUE_EVENT = 'studytrack:queue'
+export const QUEUE_KEY = 'focuscadence-offline-queue'
+const QUEUE_EVENT = 'focuscadence:queue'
 export const QUEUEABLE_TABLES = ['tasks', 'subjects', 'classes', 'exams', 'review_sessions', 'reviewers']
 
 export function readQueue(): QueuedOp[] {
