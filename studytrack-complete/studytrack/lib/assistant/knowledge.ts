@@ -91,6 +91,103 @@ Making a reviewer from a PDF or Word file needs internet. Pasted text and .txt f
 Do not upload private or sensitive documents. We do not keep the original file you upload to make a reviewer.
 You can read the full Privacy Policy on the privacy page, and you can delete your account in Settings.`,
   },
+
+  // ---- Step-by-step how-tos (phrases here are matched as a whole and score higher) ----
+  {
+    id: 'howto-add-subject',
+    title: 'How to add a subject',
+    keywords: ['add subject', 'create subject', 'new subject', 'make subject', 'edit subject', 'delete subject', 'remove subject', 'subject color', 'subject colour'],
+    body: `To add a subject:
+1. Open Subjects. On a computer it is in the side menu. On a phone, tap your profile picture (top right) and choose Subjects.
+2. Tap Add subject.
+3. Type the subject name. You can also add the teacher and pick a color.
+4. Tap Add subject to save.
+To change or remove one later, use the edit or delete button on its card. I can't add it for you, but it only takes a moment.`,
+  },
+  {
+    id: 'howto-add-task',
+    title: 'How to add a task or deadline',
+    keywords: ['add task', 'create task', 'new task', 'add assignment', 'add homework', 'add deadline', 'edit task', 'delete task', 'remove task', 'mark task done', 'complete task', 'finish task'],
+    body: `To add a task:
+1. Open Tasks (bottom bar on a phone) and tap Add task. You can also tap Add task on the Dashboard.
+2. Type a title, choose the subject, the priority, the due date and the due time. Notes are optional.
+3. Save it.
+Tick the checkbox next to a task when it is done. To edit or delete a task, open it from the Tasks page. Add the subject first if you have none yet.`,
+  },
+  {
+    id: 'howto-add-class',
+    title: 'How to add a class to your schedule',
+    keywords: ['add class', 'create class', 'new class', 'add schedule', 'class schedule', 'edit class', 'delete class', 'remove class', 'timetable'],
+    body: `To add a class:
+1. Open Schedule (bottom bar on a phone).
+2. Tap Add class (or the plus button on the day you want).
+3. Choose the subject and the day, then set when it starts and ends. The room is optional.
+4. Save it.
+Your classes then show on the Schedule, the Calendar and the Dashboard. You need at least one subject first.`,
+  },
+  {
+    id: 'howto-add-exam',
+    title: 'How to add an exam and get a review plan',
+    keywords: ['add exam', 'create exam', 'new exam', 'exam date', 'review plan', 'study plan', 'review schedule', 'edit exam', 'delete exam'],
+    body: `To add an exam:
+1. Open Review (bottom bar on a phone).
+2. Tap Add exam.
+3. Choose the subject, the exam date and, if you like, an exam name.
+4. Save it. Focus Cadence then builds a day-by-day review plan before the exam.
+When you finish a review session, mark it as done. If your plan looks old, update it from the Review page.`,
+  },
+  {
+    id: 'howto-make-reviewer',
+    title: 'How to make a reviewer from your notes',
+    keywords: ['make reviewer', 'create reviewer', 'new reviewer', 'reviewer maker', 'upload notes', 'upload pdf', 'flashcards', 'flashcard', 'practice quiz', 'key terms'],
+    body: `To make a reviewer:
+1. Open Reviewer (side menu on a computer, or your profile menu on a phone).
+2. Under Make a new reviewer, upload a PDF, Word (.docx) or text (.txt) file, or paste your notes.
+3. Choose how many quiz questions you want (5, 10 or 15) and start.
+You get a summary, key terms, flashcards and a practice quiz built only from your own text. Files must be under 4 MB, and scanned pictures can't be read. Then pick that reviewer in this chat and ask me to quiz you.`,
+  },
+  {
+    id: 'howto-theme',
+    title: 'How to change dark mode or the theme',
+    keywords: ['dark mode', 'light mode', 'theme', 'night mode', 'change theme', 'appearance', 'dark theme'],
+    body: `The theme is in Settings. Open Settings, find the Appearance card and choose Light, Dark or System. System follows your phone's setting.`,
+  },
+  {
+    id: 'howto-password-profile',
+    title: 'How to change your password, name or picture',
+    keywords: ['change password', 'reset password', 'forgot password', 'change name', 'profile picture', 'avatar', 'change picture', 'school', 'year level', 'update profile'],
+    body: `Open Settings.
+- Profile: change your name, school, year level and profile picture.
+- Change password: type a new password and save.
+If you forgot your password, use Forgot password on the login page and follow the link sent to your email.`,
+  },
+  {
+    id: 'howto-logout-delete',
+    title: 'How to log out or delete your account',
+    keywords: ['log out', 'logout', 'sign out', 'delete account', 'delete my account', 'remove account', 'close account'],
+    body: `To log out, tap your profile picture (top right) and choose Log out. Logging out also removes the offline copy of your data from that device.
+To delete your account, open Settings and use the Delete account card at the bottom. This removes your study data and can't be undone.`,
+  },
+  {
+    id: 'howto-install',
+    title: 'How to install the app on your phone',
+    keywords: ['install app', 'install', 'add to home screen', 'home screen', 'download app', 'android app', 'apk', 'pwa'],
+    body: `On Android, open the site in Chrome, tap the three dots menu and choose Add to Home screen (or Install app). You can also tap your profile picture and choose Download Android app.
+On iPhone, open the site in Safari, tap the Share button and choose Add to Home Screen.`,
+  },
+  {
+    id: 'about-assistant',
+    title: 'About Study Buddie',
+    keywords: ['study buddie', 'assistant', 'chatbot', 'what can you do', 'who are you', 'your name', 'help me', 'features'],
+    body: `I'm Study Buddie, the Focus Cadence assistant. I can: explain school topics (math, science, history, English, computers and more), do quick calculations, look things up on the web, show you how to use any page of the app step by step, give study tips, and quiz you on a reviewer (pick one at the bottom of the chat).
+I can't change your data for you (like adding a task), but I can tell you exactly where to tap. Tap the thumbs down on a weak answer so it can be improved.`,
+  },
+  {
+    id: 'notifications-bell',
+    title: 'Notifications and reminders',
+    keywords: ['notification bell', 'bell', 'remind me', 'reminder time', 'reminders settings', 'email reminders', 'due soon'],
+    body: `Reminders show in the bell at the top of the app. In Settings, under Reminders, choose three days before, one day before, or on the due day. The email reminders switch only saves your choice. Emails are not sent yet.`,
+  },
 ]
 
 const STOP_WORDS = new Set([
@@ -99,26 +196,58 @@ const STOP_WORDS = new Set([
   'please', 'help', 'want', 'need', 'make', 'get', 'use',
 ])
 
+const FILLER = /\b(a|an|the|my|new|your|our|some|any|another|please)\b/g
+
+/** Light plural handling so "subjects" matches "subject". */
+function stem(w: string): string {
+  return w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w
+}
+
 function tokenize(text: string): string[] {
   return text
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter((w) => w.length > 1 && !STOP_WORDS.has(w))
+    .map(stem)
+}
+
+/** Lower-cases, drops filler words ("a", "the", "my"...) and extra spaces so "add a subject" matches "add subject". */
+export function normalizeQuestion(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(FILLER, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * Scores keyword lists against a question. Phrases (two or more words) match as a whole and count 4,
+ * single words count 2. Used by the help articles, the built-in facts and the teachable answers.
+ */
+export function scoreKeywords(question: string, keywords: string[]): number {
+  const normalized = ` ${normalizeQuestion(question)} `
+  const wordSet = new Set(normalized.split(' ').filter(Boolean).map(stem))
+  let score = 0
+  for (const raw of keywords) {
+    const kw = normalizeQuestion(raw)
+    if (!kw) continue
+    if (kw.includes(' ')) {
+      if (normalized.includes(` ${kw} `) || normalized.includes(` ${kw}s `)) score += 4
+    } else if (wordSet.has(stem(kw))) {
+      score += 2
+    }
+  }
+  return score
 }
 
 /** Picks the help articles that best match a question. Simple keyword scoring, no AI needed. */
 export function findHelpArticles(question: string, limit = 3): HelpArticle[] {
   const words = new Set(tokenize(question))
-  if (words.size === 0) return []
-  const lowered = question.toLowerCase()
 
   const scored = HELP_ARTICLES.map((article) => {
-    let score = 0
-    for (const keyword of article.keywords) {
-      // Phrases (e.g. "review plan") match as a whole; single words match any word in the question.
-      if (keyword.includes(' ') ? lowered.includes(keyword) : words.has(keyword)) score += 2
-    }
+    let score = scoreKeywords(question, article.keywords)
     for (const word of tokenize(article.title)) if (words.has(word)) score += 1
     return { article, score }
   })
@@ -128,4 +257,16 @@ export function findHelpArticles(question: string, limit = 3): HelpArticle[] {
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((s) => s.article)
+}
+
+/** The single best help article for a question, with its score (4 or more means a phrase matched). */
+export function findHelpArticle(question: string): { article: HelpArticle; score: number } | null {
+  let best: { article: HelpArticle; score: number } | null = null
+  const words = new Set(tokenize(question))
+  for (const article of HELP_ARTICLES) {
+    let score = scoreKeywords(question, article.keywords)
+    for (const word of tokenize(article.title)) if (words.has(word)) score += 1
+    if (score > 0 && (!best || score > best.score)) best = { article, score }
+  }
+  return best
 }

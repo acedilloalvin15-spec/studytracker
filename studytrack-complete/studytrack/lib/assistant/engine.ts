@@ -1,13 +1,19 @@
-// Free, key-less assistant. Answers come from:
-// 1) safety rules, 2) the reviewer the student chose, 3) Focus Cadence help articles,
-// 4) free, keyless web lookups: DuckDuckGo's Instant Answer API first, then
-//    Wikipedia's public search and summary service, for whatever DuckDuckGo misses.
-import { findHelpArticles, type HelpArticle } from '@/lib/assistant/knowledge'
+// Study Buddie's brain. Free and key-less by default. In order, answers come from:
+// 1) safety rules, 2) a calculator, 3) Focus Cadence how-to guides, 4) the reviewer the student chose,
+// 5) answers the owner taught it (Supabase table), 6) the built-in school facts library,
+// 7) the optional AI model (only if ANTHROPIC_API_KEY is set), 8) free web lookups:
+//    Wikipedia search first, then DuckDuckGo's Instant Answer API.
+import { findHelpArticle, findHelpArticles, scoreKeywords, type HelpArticle } from '@/lib/assistant/knowledge'
+import { FACTS } from '@/lib/assistant/facts'
+import { askAssistant, assistantConfigured, buildSystemPrompt } from '@/lib/assistant/ai'
 import type { ReviewerContent } from '@/lib/types'
 
 export type ReviewerInput = { title: string; content: ReviewerContent }
+/** An answer the owner taught Study Buddie (rows of the `assistant_knowledge` table). */
+export type TaughtAnswer = { keywords: string[]; answer: string }
+export type AnswerResult = { reply: string; answered: boolean; source: string }
 
-const MAX_ARTICLE_CHARS = 700
+const MAX_ARTICLE_CHARS = 1400
 const UA = 'FocusCadence/1.0 (student study app)'
 
 const STOP = new Set([
@@ -36,7 +42,6 @@ const SAFE_REFUSAL =
 const GREETING = /^(hi|hello|hey|good (morning|afternoon|evening)|kumusta)\b/i
 const APP_QUESTION =
   /\b(how (do|can|to)|where|can i|why (won'?t|isn'?t|doesn'?t|can'?t)|not (working|showing)|button|settings?|page|reminder|notification|upload|account|password reset|log ?in|sign ?in|calendar|schedule|task|subject|reviewer)\b/i
-const GENERAL_QUESTION = /\b(what|who|define|explain|meaning|tell me about|history of|why is|why are|when was|where is)\b/i
 
 const TIPS = [
   'Study in short blocks of 25 to 45 minutes, then take a 5 minute break.',
@@ -105,6 +110,171 @@ function reviewerAnswer(message: string, { title, content }: ReviewerInput): str
   return `From your reviewer "${title}":\n\n- ${unique.slice(0, 3).join('\n- ')}`
 }
 
+// ---------------------------------------------------------------------------------------------
+// Calculator: safe (no eval). Handles + - * / ^ ( ), percents, square roots and averages.
+// ---------------------------------------------------------------------------------------------
+
+function formatNumber(n: number): string {
+  if (!Number.isFinite(n)) return 'undefined'
+  const rounded = Number(n.toPrecision(12))
+  return rounded.toLocaleString('en-US', { maximumFractionDigits: 10 })
+}
+
+function evaluate(expr: string): number | null {
+  const src = expr.replace(/\s+/g, '').replace(/×|x(?=[\d(.])/gi, '*').replace(/÷/g, '/').replace(/,/g, '')
+  let pos = 0
+  const peek = () => src[pos]
+
+  function parseNumber(): number {
+    const start = pos
+    while (pos < src.length && /[\d.]/.test(src[pos])) pos++
+    if (start === pos) throw new Error('number')
+    const n = Number(src.slice(start, pos))
+    if (Number.isNaN(n)) throw new Error('number')
+    return n
+  }
+  function parsePrimary(): number {
+    if (peek() === '(') {
+      pos++
+      const v = parseSum()
+      if (peek() !== ')') throw new Error('paren')
+      pos++
+      return v
+    }
+    if (peek() === '-') {
+      pos++
+      return -parsePower()
+    }
+    if (peek() === '+') {
+      pos++
+      return parsePower()
+    }
+    return parseNumber()
+  }
+  function parsePercent(): number {
+    let v = parsePrimary()
+    while (peek() === '%') {
+      pos++
+      v /= 100
+    }
+    return v
+  }
+  function parsePower(): number {
+    const base = parsePercent()
+    if (peek() === '^') {
+      pos++
+      return Math.pow(base, parsePower())
+    }
+    return base
+  }
+  function parseProduct(): number {
+    let v = parsePower()
+    while (peek() === '*' || peek() === '/') {
+      const op = src[pos++]
+      const rhs = parsePower()
+      v = op === '*' ? v * rhs : v / rhs
+    }
+    return v
+  }
+  function parseSum(): number {
+    let v = parseProduct()
+    while (peek() === '+' || peek() === '-') {
+      const op = src[pos++]
+      const rhs = parseProduct()
+      v = op === '+' ? v + rhs : v - rhs
+    }
+    return v
+  }
+
+  try {
+    if (src.length === 0 || src.length > 100) return null
+    const v = parseSum()
+    return pos === src.length ? v : null
+  } catch {
+    return null
+  }
+}
+
+function numbersIn(text: string): number[] {
+  return (text.match(/-?\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, ''))).filter((n) => !Number.isNaN(n))
+}
+
+/** Returns a worked answer for a calculation question, or null if the message is not one. */
+export function calculate(message: string): string | null {
+  const text = message.trim().replace(/\?+$/, '')
+
+  const pct = text.match(/(-?\d[\d,]*(?:\.\d+)?)\s*%\s*of\s*(-?\d[\d,]*(?:\.\d+)?)/i)
+  if (pct) {
+    const p = Number(pct[1].replace(/,/g, ''))
+    const y = Number(pct[2].replace(/,/g, ''))
+    return `${formatNumber(p)}% of ${formatNumber(y)} = (${formatNumber(p)} ÷ 100) × ${formatNumber(y)} = ${formatNumber((p / 100) * y)}`
+  }
+
+  const root = text.match(/\b(square|cube)\s*root\s*(?:of)?\s*(-?\d+(?:\.\d+)?)|\bsqrt\s*(?:of)?\s*\(?\s*(-?\d+(?:\.\d+)?)/i)
+  if (root) {
+    const isCube = root[1]?.toLowerCase() === 'cube'
+    const n = Number(root[2] ?? root[3])
+    if (!isCube && n < 0) return 'The square root of a negative number is not a real number.'
+    const v = isCube ? Math.cbrt(n) : Math.sqrt(n)
+    return `${isCube ? 'Cube' : 'Square'} root of ${formatNumber(n)} = ${formatNumber(v)}`
+  }
+
+  const stat = text.match(/\b(average|mean|median|sum|total)\b\s*(?:of)?\s*([\d.,\s]+(?:\s*(?:and|&)\s*[\d.,\s]+)?)$/i)
+  if (stat) {
+    const nums = numbersIn(stat[2].replace(/\band\b|&/gi, ','))
+    if (nums.length >= 2) {
+      const kind = stat[1].toLowerCase()
+      const total = nums.reduce((a, b) => a + b, 0)
+      if (kind === 'sum' || kind === 'total') return `Sum of ${nums.map(formatNumber).join(' + ')} = ${formatNumber(total)}`
+      if (kind === 'median') {
+        const sorted = [...nums].sort((a, b) => a - b)
+        const mid = Math.floor(sorted.length / 2)
+        const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+        return `Median of ${sorted.map(formatNumber).join(', ')} = ${formatNumber(med)}`
+      }
+      return `Average (mean) = (${nums.map(formatNumber).join(' + ')}) ÷ ${nums.length} = ${formatNumber(total / nums.length)}`
+    }
+  }
+
+  const cleaned = text
+    .replace(/^(please\s+)?(what('| i)?s|what is|calculate|compute|solve|evaluate|find|how much is|how many is)\s*/i, '')
+    .replace(/=\s*$/, '')
+    .trim()
+  if (/^[\d\s+\-*/x×÷^().,%]+$/i.test(cleaned) && /\d/.test(cleaned) && /[+\-*/x×÷^%]/i.test(cleaned.replace(/^-/, ''))) {
+    const v = evaluate(cleaned)
+    if (v === null) return null
+    if (!Number.isFinite(v)) return 'That is undefined (you cannot divide by zero).'
+    return `${cleaned.replace(/\s+/g, ' ')} = ${formatNumber(v)}`
+  }
+  return null
+}
+
+// ---------------------------------------------------------------------------------------------
+// Matching: owner-taught answers and the built-in facts library
+// ---------------------------------------------------------------------------------------------
+
+function bestEntry<T extends { keywords: string[] }>(question: string, entries: T[], minScore = 2): T | null {
+  let best: T | null = null
+  let bestScore = 0
+  let bestTie = 0
+  for (const entry of entries) {
+    const score = scoreKeywords(question, entry.keywords)
+    if (score < minScore) continue
+    // Tie-break by the longest keyword that matched (a longer phrase is more specific).
+    const tie = Math.max(0, ...entry.keywords.map((k) => (scoreKeywords(question, [k]) > 0 ? k.length : 0)))
+    if (score > bestScore || (score === bestScore && tie > bestTie)) {
+      best = entry
+      bestScore = score
+      bestTie = tie
+    }
+  }
+  return best
+}
+
+// ---------------------------------------------------------------------------------------------
+// Web lookups (free, no key)
+// ---------------------------------------------------------------------------------------------
+
 /** Asks DuckDuckGo's free Instant Answer API (no key needed) for a direct answer. */
 async function duckDuckGoAnswer(message: string): Promise<string | null> {
   const query = message.trim().slice(0, 200)
@@ -146,91 +316,194 @@ async function duckDuckGoAnswer(message: string): Promise<string | null> {
   }
 }
 
-/** Tries DuckDuckGo first, then falls back to Wikipedia's summary service. Both are free and keyless. */
-async function webAnswer(message: string): Promise<string | null> {
-  const ddg = await duckDuckGoAnswer(message)
-  if (ddg) return ddg
-  return wikipediaAnswer(message)
+type WikiPage = { title: string; index?: number; extract?: string }
+
+/**
+ * Picks the best Wikipedia page for a question and builds a short answer from the sentences
+ * that mention what was asked (so "Charles Babbage was a father of what?" finds the
+ * "father of the computer" sentence instead of just the first line of the article).
+ * Exported for testing: it works on the JSON Wikipedia returns.
+ */
+export function buildWikipediaAnswer(message: string, pages: WikiPage[]): string | null {
+  const qWords = new Set(words(message))
+  if (!qWords.size) return null
+
+  const ranked = pages
+    .filter((p) => p.extract && !/may refer to:?|can refer to:?/i.test(p.extract.slice(0, 200)))
+    .map((p) => {
+      const titleHits = words(p.title).filter((w) => qWords.has(w)).length
+      const bodyHits = words((p.extract ?? '').slice(0, 1500)).filter((w) => qWords.has(w)).length
+      return { p, score: titleHits * 5 + Math.min(bodyHits, 8) - (p.index ?? 0) * 0.5, titleHits, bodyHits }
+    })
+    // Only trust a page that clearly matches the question, not a random loose hit.
+    .filter((x) => x.titleHits >= 1 || x.bodyHits >= 3)
+    .sort((a, b) => b.score - a.score)
+
+  const top = ranked[0]
+  if (!top) return null
+
+  const text = (top.p.extract ?? '').replace(/\s*\([^)]*\)/g, (m) => (m.length > 40 ? '' : m)).trim()
+  const sentences = text.split(/(?<=[.!?])\s+/).filter((x) => x.length > 20)
+  if (!sentences.length) return null
+
+  const picked: string[] = [sentences[0]]
+  for (const sentence of bestSentences(text, message, 3)) {
+    if (!picked.includes(sentence) && picked.length < 3) picked.push(sentence)
+  }
+  const answer = picked.join(' ').slice(0, 750)
+  const url = `https://en.wikipedia.org/wiki/${encodeURIComponent(top.p.title.replace(/ /g, '_'))}`
+  return `${answer}\n\nSource: Wikipedia (${url})`
 }
 
-/** Asks Wikipedia (free, no key) for a short summary of the best matching article. */
+/** One Wikipedia request: full-text search for the question, with the intro text of the top pages. */
 async function wikipediaAnswer(message: string): Promise<string | null> {
-  const query = words(message).slice(0, 5).join(' ')
+  const query = words(message).slice(0, 8).join(' ')
   if (!query) return null
   try {
-    const search = await fetch(
-      `https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&search=${encodeURIComponent(query)}`,
-      { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(6000) },
-    )
-    if (!search.ok) return null
-    const data = (await search.json()) as [string, string[]]
-    const title = data[1]?.[0]
-    if (!title) return null
-
-    const res = await fetch(
-      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`,
-      { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(6000) },
-    )
+    const url =
+      'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search' +
+      `&gsrsearch=${encodeURIComponent(query)}&gsrlimit=4&gsrnamespace=0` +
+      '&prop=extracts&exintro=1&explaintext=1&exsentences=12&exlimit=4'
+    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(7000) })
     if (!res.ok) return null
-    const page = (await res.json()) as { extract?: string; content_urls?: { desktop?: { page?: string } } }
-    if (!page.extract) return null
-
-    const short = page.extract.split(/(?<=[.!?])\s+/).slice(0, 3).join(' ').slice(0, 600)
-    const url = page.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`
-    return `${short}\n\nSource: Wikipedia (${url})`
+    const data = (await res.json()) as { query?: { pages?: Record<string, WikiPage> } }
+    const pages = Object.values(data.query?.pages ?? {})
+    return buildWikipediaAnswer(message, pages)
   } catch {
     return null
   }
 }
 
-function appAnswer(articles: HelpArticle[]): string | null {
+/** Wikipedia first (it picks the sentences that answer the question), then DuckDuckGo. Both are free and keyless. */
+async function webAnswer(message: string): Promise<string | null> {
+  const wiki = await wikipediaAnswer(message)
+  if (wiki) return wiki
+  return duckDuckGoAnswer(message)
+}
+
+// ---------------------------------------------------------------------------------------------
+// App help
+// ---------------------------------------------------------------------------------------------
+
+const ACTION_REQUEST =
+  /\b(can|could|would|will) you\b[^.?!]*\b(add|create|make|delete|remove|edit|change|set|schedule|remind|update|mark|upload)\b|\b(add|create|delete|remove|set|schedule|remind)\b[^.?!]*\bfor me\b/i
+const APP_WORDS =
+  /\b(focus cadence|study buddie|dashboard|this app|the app|my account|reviewer|subject|task|schedule|calendar|notification|settings?|exam|deadline|class)\b/i
+
+function appAnswer(articles: HelpArticle[], actionRequest = false): string | null {
   if (!articles.length) return null
   const [article] = articles
   const body = article.body.length > MAX_ARTICLE_CHARS ? article.body.slice(0, MAX_ARTICLE_CHARS) + '…' : article.body
-  return `${article.title}\n\n${body}`
+  const intro = actionRequest ? "I can't change your data for you, but here is how to do it yourself.\n\n" : ''
+  return `${intro}${article.title}\n\n${body}`
 }
 
-export async function answerQuestion(message: string, reviewer: ReviewerInput | null): Promise<string> {
-  const text = message.trim()
+function reviewerContext(reviewer: ReviewerInput): string {
+  const { title, content } = reviewer
+  const terms = (content.key_terms ?? []).map((t) => `- ${t.term}: ${t.definition}`).join('\n')
+  return `Title: ${title}\n\nSummary:\n${content.summary ?? ''}\n\nKey terms:\n${terms}`.slice(0, 6000)
+}
 
-  if (!text) return 'Please ask a study question or a Focus Cadence question.'
-  if (SYSTEM_OR_HACK.test(text)) return SAFE_REFUSAL
+const THANKS = /^(thanks|thank you|thank u|salamat|ty)\b/i
+const BYE = /^(bye|goodbye|see you|paalam)\b/i
+
+export async function answerQuestionDetailed(
+  message: string,
+  reviewer: ReviewerInput | null,
+  taught: TaughtAnswer[] = [],
+): Promise<AnswerResult> {
+  const text = message.trim()
+  const done = (reply: string, source: string): AnswerResult => ({ reply, answered: true, source })
+
+  if (!text) return done('Please ask a study question or a Focus Cadence question.', 'empty')
+  if (SYSTEM_OR_HACK.test(text)) return done(SAFE_REFUSAL, 'safety')
 
   if (GREETING.test(text)) {
-    return 'Hi, I\'m Study Buddie! I can explain school topics, look things up on the web, help you use Focus Cadence, give study tips, or quiz you on a reviewer. What would you like to do?'
+    return done(
+      "Hi, I'm Study Buddie! I can explain school topics, do quick math, look things up on the web, show you how to use Focus Cadence step by step, give study tips, or quiz you on a reviewer. What would you like to do?",
+      'greeting',
+    )
+  }
+  if (THANKS.test(text)) return done("You're welcome! Ask me anything else whenever you're ready.", 'thanks')
+  if (BYE.test(text)) return done('Bye! Good luck with your studies.', 'bye')
+
+  const calc = calculate(text)
+  if (calc) return done(calc, 'calculator')
+
+  if (/\b(tip|tips|how to study|study better|study habits|advice)\b/i.test(text) && !/\b(exam|test|memor|focus|procrastinat|motivat)/i.test(text)) {
+    return done('Here are some study tips:\n\n- ' + TIPS.join('\n- '), 'tips')
   }
 
-  if (/\b(tip|tips|how to study|study better|study habits|advice)\b/i.test(text)) {
-    return 'Here are some study tips:\n\n- ' + TIPS.join('\n- ')
-  }
-
-  const articles = findHelpArticles(text, 1)
+  const appHit = findHelpArticle(text)
   const appFirst = APP_QUESTION.test(text)
+  const strongApp = Boolean(appHit && appHit.score >= 4)
+  const actionRequest = ACTION_REQUEST.test(text)
 
-  // App questions are answered from the documented feature guide before any public source.
-  if (appFirst) {
-    const app = appAnswer(articles)
-    if (app) return app
+  // A clear match with a how-to guide (a whole phrase such as "add a subject") is answered from the guide first.
+  if (strongApp && appHit) {
+    const app = appAnswer([appHit.article], actionRequest)
+    if (app) return done(app, 'help')
   }
 
   if (reviewer) {
     const fromReviewer = reviewerAnswer(text, reviewer)
-    if (fromReviewer) return fromReviewer
+    if (fromReviewer) return done(fromReviewer, 'reviewer')
   }
 
-  // Don't let a broad, accidental keyword match masquerade as an answer to an unrelated app question.
-  if (articles.length && appFirst) return appAnswer(articles) ?? 'I could not find a matching Focus Cadence help article. Please try asking about a specific page or feature.'
+  // Answers the owner taught come before the built-in library, so they can correct or extend it.
+  const taughtHit = bestEntry(text, taught)
+  if (taughtHit) return done(taughtHit.answer, 'taught')
 
-  // Anything that isn't an app question, or that clearly looks like a knowledge question,
-  // gets a real web lookup rather than being refused.
-  if (GENERAL_QUESTION.test(text) || !appFirst) {
-    const general = await webAnswer(text)
-    if (general) return general
+  const fact = bestEntry(text, FACTS)
+  if (fact) return done(fact.answer, 'facts')
+
+  // A weaker app match (a single word like "settings") only wins when nothing above knew the answer.
+  if (appFirst && appHit) {
+    const app = appAnswer([appHit.article], actionRequest)
+    if (app) return done(app, 'help')
   }
+
+  if (appFirst && APP_WORDS.test(text)) {
+    const articles = findHelpArticles(text, 1)
+    const app = appAnswer(articles, actionRequest)
+    if (app) return done(app, 'help')
+    return {
+      reply: 'I could not find a matching Focus Cadence help topic. Try naming the page or feature, for example "How do I add a task?" or "How do I make a reviewer?"',
+      answered: false,
+      source: 'unknown-app',
+    }
+  }
+
+  // Optional: a real AI model, only when the owner has set ANTHROPIC_API_KEY.
+  if (assistantConfigured()) {
+    try {
+      const system = buildSystemPrompt(findHelpArticles(text, 3), reviewer ? reviewerContext(reviewer) : undefined)
+      const reply = await askAssistant(system, [{ role: 'user', content: text }])
+      return done(reply, 'ai')
+    } catch {
+      // Fall through to the free web lookup.
+    }
+  }
+
+  const web = await webAnswer(text)
+  if (web) return done(web, 'web')
 
   if (reviewer) {
-    return `I couldn't find that in "${reviewer.title}". Try a key term from your notes, or ask for a summary, a quiz, or flashcards.`
+    return {
+      reply: `I couldn't find that in "${reviewer.title}". Try a key term from your notes, or ask for a summary, a quiz, or flashcards.`,
+      answered: false,
+      source: 'reviewer-miss',
+    }
   }
 
-  return 'I’m not confident enough to answer that from the information available. Try a clearer topic name or ask about a specific Focus Cadence feature.'
+  return {
+    reply:
+      "I don't know the answer to that yet. Try asking with the exact topic name (for example \"photosynthesis\" or \"Pythagorean theorem\"), or ask how to use a page in Focus Cadence.",
+    answered: false,
+    source: 'unknown',
+  }
+}
+
+export async function answerQuestion(message: string, reviewer: ReviewerInput | null, taught: TaughtAnswer[] = []): Promise<string> {
+  return (await answerQuestionDetailed(message, reviewer, taught)).reply
 }
