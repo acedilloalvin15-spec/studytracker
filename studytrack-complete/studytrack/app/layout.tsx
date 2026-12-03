@@ -43,6 +43,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  // The on-screen keyboard shrinks the page instead of pushing it around (fixes the chat screen sliding).
+  interactiveWidget: 'resizes-content',
   colorScheme: 'light dark',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f7f8fc' },
