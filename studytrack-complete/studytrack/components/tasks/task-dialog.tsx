@@ -98,12 +98,17 @@ export function TaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="h-[min(42rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{task ? 'Edit task' : 'Add a task'}</DialogTitle>
           <DialogDescription>Homework, projects, quizzes — anything with a deadline.</DialogDescription>
         </DialogHeader>
-        <form id="task-form" onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+        <form
+          id="task-form"
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain"
+        >
           <FormField id="title" label="Title" error={errors.title?.message}>
             <Input id="title" placeholder="e.g. Chapter 5 reading questions" className="h-10" aria-invalid={!!errors.title} {...register('title')} />
           </FormField>
