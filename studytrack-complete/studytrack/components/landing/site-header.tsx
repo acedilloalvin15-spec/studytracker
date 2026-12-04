@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { Logo } from '@/components/logo'
-import { ThemeToggle } from '@/components/theme-toggle'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -14,9 +13,6 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <a href="#how-it-works" className="hover:text-foreground">How it works</a>
         </nav>
         <div className="flex shrink-0 items-center gap-1.5">
-          <div className="hidden sm:block">
-            <ThemeToggle />
-          </div>
           {signedIn ? (
             <Link
               href="/dashboard"

@@ -19,10 +19,10 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-20">
+    <section id="how-it-works" className="py-12 md:py-20">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <h2 className="text-3xl font-bold tracking-tight md:text-4xl">How it works</h2>
-        <ol className="mt-10 grid gap-6 md:grid-cols-3">
+        <ol className="mt-8 grid gap-5 md:mt-10 md:grid-cols-3 md:gap-6">
           {STEPS.map((step, i) => (
             <li key={step.title} className="flex flex-col gap-3">
               <span className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
@@ -33,7 +33,7 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
-        <div className="mt-14 flex flex-col items-start justify-between gap-6 rounded-3xl bg-primary p-8 text-primary-foreground md:flex-row md:items-center md:p-10">
+        <div className="mt-10 flex flex-col items-start justify-between gap-5 rounded-3xl bg-primary p-6 text-primary-foreground md:mt-14 md:flex-row md:items-center md:gap-6 md:p-10">
           <div>
             <p className="text-2xl font-bold text-balance">Ready for a calmer semester?</p>
             <p className="mt-1 opacity-85">Set up Focus Cadence in under five minutes.</p>

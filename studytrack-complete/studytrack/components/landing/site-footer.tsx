@@ -4,7 +4,7 @@ import { Logo } from '@/components/logo'
 export function SiteFooter() {
   return (
     <footer className="border-t">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 md:flex-row md:items-center md:justify-between md:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 md:flex-row md:items-center md:justify-between md:gap-6 md:px-6 md:py-10">
         <div className="flex flex-col gap-2">
           <Logo />
           <p className="text-sm text-muted-foreground">
