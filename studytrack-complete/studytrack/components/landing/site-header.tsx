@@ -21,20 +21,12 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
               Open dashboard
             </Link>
           ) : (
-            <>
-              <Link
-                href="/login"
-                className={cn(buttonVariants({ variant: 'ghost', size: 'lg' }), 'hidden px-3 sm:inline-flex')}
-              >
-                Log in
-              </Link>
-              <Link
-                href="/signup"
-                className={cn(buttonVariants({ size: 'lg' }), 'h-9 px-3 text-sm sm:h-11 sm:px-4 sm:text-base')}
-              >
-                Sign up
-              </Link>
-            </>
+            <Link
+              href="/login"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'lg' }), 'hidden px-3 sm:inline-flex')}
+            >
+              Log in
+            </Link>
           )}
         </div>
       </div>
