@@ -15,7 +15,7 @@ export function GoogleButton({ label = 'Continue with Google' }: { label?: strin
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: authRedirectUrl() },
+      options: { redirectTo: authRedirectUrl('/dashboard') },
     })
     if (error) {
       setLoading(false)
