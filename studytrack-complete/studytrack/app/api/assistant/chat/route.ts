@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { answerQuestion, type ReviewerInput } from '@/lib/assistant/engine'
+import { answerQuestionDetailed, type ReviewerInput, type TaughtAnswer } from '@/lib/assistant/engine'
 import type { ReviewerContent } from '@/lib/types'
 
 export const runtime = 'nodejs'
@@ -39,17 +39,33 @@ export async function POST(request: Request) {
     if (data) reviewer = { title: data.title as string, content: data.content as ReviewerContent }
   }
 
-  const reply = await answerQuestion(message, reviewer)
+  const { data: knowledge, error: knowledgeError } = await supabase
+    .from('assistant_knowledge')
+    .select('keywords, answer')
+  if (knowledgeError) console.error('Could not load assistant knowledge:', knowledgeError.message)
+
+  const taught: TaughtAnswer[] = (knowledge ?? []).map((entry) => ({
+    keywords: entry.keywords,
+    answer: entry.answer,
+  }))
+  const result = await answerQuestionDetailed(message, reviewer, taught)
+
+  if (!result.answered && !reviewer) {
+    const { error: unansweredError } = await supabase
+      .from('assistant_unanswered')
+      .insert({ question: message.slice(0, 200) })
+    if (unansweredError) console.error('Could not record unanswered assistant question:', unansweredError.message)
+  }
 
   const { data: saved, error } = await supabase
     .from('assistant_messages')
     .insert([
       { user_id: user.id, role: 'user', content: message, reviewer_id: reviewerId },
-      { user_id: user.id, role: 'assistant', content: reply.slice(0, 4000), reviewer_id: reviewerId },
+      { user_id: user.id, role: 'assistant', content: result.reply.slice(0, 4000), reviewer_id: reviewerId },
     ])
     .select('id, role, content, feedback, created_at')
 
-  if (error || !saved) return NextResponse.json({ reply: { role: 'assistant', content: reply } })
+  if (error || !saved) return NextResponse.json({ reply: { role: 'assistant', content: result.reply } })
 
   return NextResponse.json({ reply: saved.find((m) => m.role === 'assistant') })
 }
