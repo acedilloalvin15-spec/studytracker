@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, Clock } from 'lucide-react'
+import { CheckCircle2, Clock } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -24,8 +24,7 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
               href={signedIn ? '/dashboard' : '/signup'}
               className={cn(buttonVariants({ size: 'lg' }), 'h-11 px-5 text-base')}
             >
-              {signedIn ? 'Go to dashboard' : 'Get Started Free'}
-              <ArrowRight aria-hidden="true" />
+              {signedIn ? 'Go to dashboard' : 'Sign Up'}
             </Link>
             {!signedIn && (
               <Link href="/login" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 px-5 text-base')}>
