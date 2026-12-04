@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils'
 export function Hero({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="relative overflow-hidden">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:grid-cols-2 md:px-6 md:py-24">
-        <div className="flex flex-col items-start gap-6">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 md:grid-cols-2 md:gap-12 md:px-6 md:py-24">
+        <div className="flex flex-col items-start gap-5 md:gap-6">
           <span className="rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             Free study planner for high school and college students
           </span>

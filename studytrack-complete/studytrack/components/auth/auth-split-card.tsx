@@ -19,7 +19,7 @@ export function AuthSplitCard({ children, footer }: { children: ReactNode; foote
 
       {/* Left: logo, form, footer */}
       <div className="flex flex-col justify-between gap-8 bg-gradient-to-br from-primary/10 via-card to-card px-6 py-8 sm:px-12">
-        <Logo className="self-start" />
+        <Logo className="self-center md:self-start" />
         <div className="mx-auto flex w-full max-w-sm flex-col gap-6">{children}</div>
         <div className="mx-auto flex w-full max-w-sm items-center justify-between gap-4 text-xs text-muted-foreground">
           <div>{footer}</div>
