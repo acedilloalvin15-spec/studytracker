@@ -143,7 +143,7 @@ export function SignupForm() {
       <div className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Create your free account</h1>
         <p className="mt-1.5 text-sm text-balance text-muted-foreground">
-          Get organized in under a minute. No credit card needed.
+          Get organized in under a minute.
         </p>
       </div>
 

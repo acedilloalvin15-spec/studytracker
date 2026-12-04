@@ -2,21 +2,15 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { BookOpen, CalendarCheck } from 'lucide-react'
 import { Logo } from '@/components/logo'
-import { ThemeToggle } from '@/components/theme-toggle'
 
 /**
  * Shared split card for the login and signup pages.
  * Left: logo, the form (children) and a footer line. Right: photo with floating cards.
- * The theme toggle sits in the card's top-right corner.
  */
 export function AuthSplitCard({ children, footer }: { children: ReactNode; footer: ReactNode }) {
   return (
     // The left/-translate trick centers the wide card even if the page wraps it in a narrow container.
     <div className="relative left-1/2 grid w-[min(62rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-[2rem] border border-border/60 bg-card/95 shadow-2xl backdrop-blur md:grid-cols-2">
-      <div className="absolute top-4 right-4 z-10 rounded-full bg-background/80 shadow-md backdrop-blur [&_button]:rounded-full">
-        <ThemeToggle />
-      </div>
-
       {/* Left: logo, form, footer */}
       <div className="flex flex-col justify-between gap-8 bg-gradient-to-br from-primary/10 via-card to-card px-6 py-8 sm:px-12">
         <Logo className="self-center md:self-start" />

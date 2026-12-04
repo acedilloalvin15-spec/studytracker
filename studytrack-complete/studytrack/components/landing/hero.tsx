@@ -33,7 +33,7 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
             )}
           </div>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            {['No credit card', 'Works on your phone', 'Light & dark mode'].map((item) => (
+            {['Works on your phone', 'Light & dark mode'].map((item) => (
               <li key={item} className="flex items-center gap-1.5">
                 <CheckCircle2 className="size-4 text-later" aria-hidden="true" />
                 {item}
