@@ -8,7 +8,7 @@ const CONTACT_EMAIL = 'acedilloalvin15@gmail.com'
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="October 26, 2026">
+    <LegalPage title="Privacy Policy" updated="December 4, 2026">
       <p>
         Focus Cadence is a free study planner for students. This page explains what information the website collects, why, and
         what you can do about it.
@@ -43,10 +43,7 @@ export default function PrivacyPage() {
           small picture so it can be shown on your profile.
         </p>
         <p>
-          Study Buddie, the study assistant, is a chat feature that answers on our own server. For general questions, it sends your question to DuckDuckGo's instant answer service, and if that does not have an answer, to Wikipedia, a free public encyclopedia, to find a summary. It does not send your full chat or your reviewers to these services. Your messages and
-          its replies are saved so you can see your chat later, and you can clear it at any time. Please do not type passwords or
-          sensitive personal details into the assistant. You can give a reply a thumbs up or thumbs down; we keep that rating to
-          improve the help we give.
+          Study Buddie, the study assistant, saves your messages and its replies so you can see your chat later, and you can clear it at any time. When the site owner has configured an Anthropic API key, your current question, up to 10 recent chat messages, and the summary and key terms from a selected reviewer may be sent to Anthropic to generate an answer. The assistant may also use Anthropic's web search tool; relevant search queries and results are processed by that service. Anthropic's data use is covered by its own terms and privacy policy. Without that key, the assistant does not send chat or reviewer content to an AI model; for general questions it sends search terms to Wikipedia and, if that has no answer, DuckDuckGo's instant answer service. Please do not type passwords or sensitive personal details into the assistant. You can give a reply a thumbs up or thumbs down; we keep that rating to improve the help we give.
         </p>
       </section>
 

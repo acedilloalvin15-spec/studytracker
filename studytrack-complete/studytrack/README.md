@@ -58,18 +58,29 @@ Add `SUPABASE_SERVICE_ROLE_KEY` (from Supabase **Project Settings > API**) to yo
 - Reminders appear in the notification bell inside the app. The "Email reminders" switch only saves your choice; sending emails would need a scheduled job, which is not included.
 - All data is protected with Row Level Security, so each student only sees their own rows.
 
-## Study assistant (no AI, no API key)
+## Study assistant (Study Buddie)
 
-The assistant needs no setup beyond the `supabase/assistant.sql` file (run once in Supabase; new installs already get it from `schema.sql`). It does not call any AI service, so it costs nothing to run.
+Study Buddie answers greetings and calculations directly, uses help articles for app questions, and can use approved answers and a selected reviewer. With an Anthropic API key, it can also explain difficult topics, formulas, trivia, and essay writing, keep recent chat context, and search the web for current or fact-sensitive questions. Search citations are included with answers. Without an API key, it falls back to its built-in facts and Wikipedia/DuckDuckGo lookups. This is curated knowledge matching, not automatic model fine-tuning: thumbs-up/down feedback is saved but does not change answers by itself.
 
-How it works:
-- It answers Study Pulse questions from the help articles in `lib/assistant/knowledge.ts`. Edit or add articles there.
-- If a student picks a reviewer, it can give a summary, a random quiz question, flashcards, definitions of key terms, or the reviewer sentences that best match the question.
-- It gives short study tips and a friendly fallback when it does not know an answer.
-- Students can rate answers with thumbs up or down (saved in `assistant_messages.feedback`) and clear their own chat.
-- For general questions it asks Wikipedia's free public search and summary service (no API key) and shows the summary with a source link. Only a few key words from the question are sent.
-- It refuses questions about its own system or about hacking.
-- It is rule-based, not an AI model, so it cannot reason through problems the way a full AI assistant can.
+To enable broad AI answers and live web search, set the server-only `ANTHROPIC_API_KEY` environment variable; `ASSISTANT_MODEL` can optionally select a model. Anthropic API usage and web searches may incur charges. Never expose the key in client-side code.
+
+New installs get the assistant tables from `supabase/schema.sql`. For an existing database, run `supabase/assistant-knowledge.sql` in Supabase SQL Editor to enable curated answers and anonymous unanswered-question collection. To review common unanswered questions, use:
+
+```sql
+select question, count(*) as reports
+from public.assistant_unanswered
+group by question
+order by reports desc;
+```
+
+After verifying an answer, add it to `assistant_knowledge` so matching questions can use it:
+
+```sql
+insert into public.assistant_knowledge (keywords, answer)
+values (array['study plan', 'weekly study schedule'], 'Your verified answer here.');
+```
+
+Only add accurate, non-sensitive answers. These curated answers are shared with all authenticated students. Unanswered questions are stored without a user ID, but may still contain details students included in their text.
 
 ## Reviewer maker (no AI)
 

@@ -1,11 +1,10 @@
-// Study Buddie's brain. Free and key-less by default. In order, answers come from:
+// Study Buddie's brain. In order, answers come from:
 // 1) safety rules, 2) a calculator, 3) Focus Cadence how-to guides, 4) the reviewer the student chose,
-// 5) answers the owner taught it (Supabase table), 6) the built-in school facts library,
-// 7) the optional AI model (only if ANTHROPIC_API_KEY is set), 8) free web lookups:
-//    Wikipedia search first, then DuckDuckGo's Instant Answer API.
+// 5) owner-taught answers, 6) the optional AI model with web search, 7) built-in school facts,
+// 8) free web lookups: Wikipedia search first, then DuckDuckGo's Instant Answer API.
 import { findHelpArticle, findHelpArticles, scoreKeywords, type HelpArticle } from '@/lib/assistant/knowledge'
 import { FACTS } from '@/lib/assistant/facts'
-import { askAssistant, assistantConfigured, buildSystemPrompt } from '@/lib/assistant/ai'
+import { askAssistant, assistantConfigured, buildSystemPrompt, type ChatTurn } from '@/lib/assistant/ai'
 import type { ReviewerContent } from '@/lib/types'
 
 export type ReviewerInput = { title: string; content: ReviewerContent }
@@ -411,6 +410,7 @@ export async function answerQuestionDetailed(
   message: string,
   reviewer: ReviewerInput | null,
   taught: TaughtAnswer[] = [],
+  history: ChatTurn[] = [],
 ): Promise<AnswerResult> {
   const text = message.trim()
   const done = (reply: string, source: string): AnswerResult => ({ reply, answered: true, source })
@@ -454,9 +454,6 @@ export async function answerQuestionDetailed(
   const taughtHit = bestEntry(text, taught)
   if (taughtHit) return done(taughtHit.answer, 'taught')
 
-  const fact = bestEntry(text, FACTS)
-  if (fact) return done(fact.answer, 'facts')
-
   // A weaker app match (a single word like "settings") only wins when nothing above knew the answer.
   if (appFirst && appHit) {
     const app = appAnswer([appHit.article], actionRequest)
@@ -478,12 +475,16 @@ export async function answerQuestionDetailed(
   if (assistantConfigured()) {
     try {
       const system = buildSystemPrompt(findHelpArticles(text, 3), reviewer ? reviewerContext(reviewer) : undefined)
-      const reply = await askAssistant(system, [{ role: 'user', content: text }])
+      const recentTurns = history.slice(-10).filter((turn) => turn.content.trim())
+      const reply = await askAssistant(system, [...recentTurns, { role: 'user', content: text }])
       return done(reply, 'ai')
-    } catch {
-      // Fall through to the free web lookup.
+    } catch (error) {
+      console.error('AI assistant request failed; using built-in fallback:', error)
     }
   }
+
+  const fact = bestEntry(text, FACTS)
+  if (fact) return done(fact.answer, 'facts')
 
   const web = await webAnswer(text)
   if (web) return done(web, 'web')
