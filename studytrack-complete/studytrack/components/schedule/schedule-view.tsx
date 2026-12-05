@@ -263,12 +263,17 @@ function ClassDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="h-[min(42rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{session ? 'Edit class' : 'Add a class'}</DialogTitle>
           <DialogDescription>This class repeats every week on the day you choose.</DialogDescription>
         </DialogHeader>
-        <form id="class-form" onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+        <form
+          id="class-form"
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain"
+        >
           <FormField id="class_subject" label="Subject" error={errors.subject_id?.message}>
             <Controller
               control={control}
