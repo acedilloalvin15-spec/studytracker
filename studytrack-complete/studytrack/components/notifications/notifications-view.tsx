@@ -87,7 +87,13 @@ export function NotificationsView() {
       <PageHeader
         title="Notifications"
         description="Keep up with upcoming events, classes, exams, study sessions, and deadlines."
-        actions={
+      />
+
+      <section className="space-y-4">
+        <PushNotificationSettings />
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">Manage your notification history</p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => void markAll()} disabled={unreadCount === 0 || isLoading || !!readError}>
               <CheckCheck aria-hidden="true" />
@@ -95,7 +101,7 @@ export function NotificationsView() {
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              variant="destructive"
               onClick={() => void clearNotifications()}
               disabled={notifications.length === 0 || isLoading || !!dismissError}
             >
@@ -103,11 +109,7 @@ export function NotificationsView() {
               Clear notifications
             </Button>
           </div>
-        }
-      />
-
-      <section className="space-y-4">
-        <PushNotificationSettings />
+        </div>
 
         {readError && (
           <Card className="border-destructive/40 bg-destructive/5">

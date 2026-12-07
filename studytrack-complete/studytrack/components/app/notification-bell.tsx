@@ -40,6 +40,8 @@ export function NotificationBell() {
     router.push(item.href)
   }
 
+  if (pathname === '/notifications') return null
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
