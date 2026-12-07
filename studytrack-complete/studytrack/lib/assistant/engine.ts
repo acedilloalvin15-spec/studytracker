@@ -1,10 +1,9 @@
-// Study Buddie's brain. In order, answers come from:
+// Study Buddie's built-in answer engine. In order, answers come from:
 // 1) safety rules, 2) a calculator, 3) Focus Cadence how-to guides, 4) the reviewer the student chose,
-// 5) owner-taught answers, 6) the optional AI model with web search, 7) built-in school facts,
-// 8) free web lookups: Wikipedia search first, then DuckDuckGo's Instant Answer API.
+// 5) owner-taught answers, 6) built-in school facts, 7) free web lookups.
 import { findHelpArticle, findHelpArticles, scoreKeywords, type HelpArticle } from '@/lib/assistant/knowledge'
 import { FACTS } from '@/lib/assistant/facts'
-import { askAssistant, assistantConfigured, buildSystemPrompt, type ChatTurn } from '@/lib/assistant/ai'
+import type { ChatTurn } from '@/lib/assistant/ai'
 import type { ReviewerContent } from '@/lib/types'
 
 export type ReviewerInput = { title: string; content: ReviewerContent }
@@ -21,7 +20,8 @@ const STOP = new Set([
   'the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'for', 'is', 'are', 'was', 'be', 'i', 'my', 'me', 'it',
   'this', 'that', 'with', 'at', 'from', 'about', 'tell', 'you', 'your', 'please', 'can', 'could', 'would', 'give',
   'what', 'who', 'whom', 'which', 'how', 'why', 'when', 'where', 'do', 'does', 'did', 'explain', 'define', 'meaning',
-  'mean', 'simply', 'briefly', 'some', 'want', 'know',
+  'mean', 'simply', 'briefly', 'some', 'want', 'know', 'file', 'document', 'attachment', 'attached', 'answer',
+  'based', 'content', 'summarize', 'summarise', 'summary', 'overview',
 ])
 
 function words(text: string): string[] {
@@ -59,28 +59,55 @@ function pick<T>(items: T[]): T {
 function bestSentences(text: string, question: string, limit = 3): string[] {
   const qWords = new Set(words(question))
   if (qWords.size === 0) return []
-  return text
+  const sentences = text
     .split(/(?<=[.!?])\s+|\n+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 20)
-    .map((s) => ({ s, score: words(s).filter((w) => qWords.has(w)).length }))
+    .map((s, index) => ({ s, index, terms: new Set(words(s)) }))
+  const frequency = new Map<string, number>()
+  for (const sentence of sentences) {
+    for (const term of qWords) {
+      if (sentence.terms.has(term)) frequency.set(term, (frequency.get(term) ?? 0) + 1)
+    }
+  }
+  return sentences
+    .map(({ s, index, terms }) => {
+      let score = 0
+      for (const term of qWords) {
+        if (terms.has(term)) {
+          const count = frequency.get(term) ?? 0
+          score += Math.log(1 + sentences.length / count)
+        }
+      }
+      return { s, index, score }
+    })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
+    .sort((a, b) => a.index - b.index)
     .map((x) => x.s)
 }
+
+const SUMMARY_REQUEST = /\b(?:summar(?:y|ize|ise)|overview|what (?:is|does) (?:this )?(?:file|document|attachment) (?:about|say|contain|cover)|what(?:'s| is) in (?:the )?(?:file|document|attachment))\b/i
 
 export function isReviewerRequest(message: string): boolean {
   return REVIEWER_REQUEST.test(message)
 }
 
-/** Returns source excerpts only; attached-file answers never add unsupported facts. */
+/** Returns source-backed excerpts only; attached-file answers never add unsupported facts. */
 export function answerFromSource(message: string, sourceText: string, sourceName: string): string {
-  const excerpts = bestSentences(sourceText, message, 5)
+  const sourceSentences = sourceText
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length > 20)
+  const excerpts = SUMMARY_REQUEST.test(message)
+    ? sourceSentences.slice(0, 5)
+    : bestSentences(sourceText, message, 5)
   if (!excerpts.length) {
     return `I couldn't find an answer to that in "${sourceName}". I can only answer from the text I could read in the attached file.`
   }
-  return `From "${sourceName}":\n\n${excerpts.map((sentence) => `- ${sentence}`).join('\n\n')}`
+  const heading = SUMMARY_REQUEST.test(message) ? `Overview from "${sourceName}":` : `From "${sourceName}":`
+  return `${heading}\n\n${excerpts.map((sentence) => `- ${sentence}`).join('\n\n')}`
 }
 
 /** Answers note questions only when a meaningful part of the question matches the reviewer. */
@@ -412,12 +439,6 @@ function appAnswer(articles: HelpArticle[], actionRequest = false): string | nul
   return `${intro}${article.title}\n\n${body}`
 }
 
-function reviewerContext(reviewer: ReviewerInput): string {
-  const { title, content } = reviewer
-  const terms = (content.key_terms ?? []).map((t) => `- ${t.term}: ${t.definition}`).join('\n')
-  return `Title: ${title}\n\nSummary:\n${content.summary ?? ''}\n\nKey terms:\n${terms}`.slice(0, 6000)
-}
-
 const THANKS = /^(thanks|thank you|thank u|salamat|ty)\b/i
 const BYE = /^(bye|goodbye|see you|paalam)\b/i
 const PRACTICE_REQUEST =
@@ -552,30 +573,6 @@ export async function answerQuestionDetailed(
       reply: 'I could not find a matching Focus Cadence help topic. Try naming the page or feature, for example "How do I add a task?" or "How do I make a reviewer?"',
       answered: false,
       source: 'unknown-app',
-    }
-  }
-
-  // Optional: a real AI model, only when the owner has set ANTHROPIC_API_KEY.
-  if (assistantConfigured()) {
-    try {
-      const personalKnowledge = personalTeachings
-        .map((entry) => ({ entry, score: scoreKeywords(text, entry.keywords) }))
-        .filter((match) => match.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 5)
-        .map(({ entry }) => `Keywords: ${entry.keywords.join(', ')}\nAnswer: ${entry.answer}`)
-        .join('\n\n')
-        .slice(0, 10000)
-      const system = buildSystemPrompt(
-        findHelpArticles(text, 3),
-        reviewer ? reviewerContext(reviewer) : undefined,
-        personalKnowledge || undefined,
-      )
-      const recentTurns = history.slice(-10).filter((turn) => turn.content.trim())
-      const reply = await askAssistant(system, [...recentTurns, { role: 'user', content: text }])
-      return done(reply, 'ai')
-    } catch (error) {
-      console.error('AI assistant request failed; using built-in fallback:', error)
     }
   }
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Bell, BookOpenCheck, CalendarDays, GraduationCap, ListChecks } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,9 @@ function NotificationIcon({ kind }: { kind: NotificationItem['kind'] }) {
 
 export function NotificationBell() {
   const router = useRouter()
+  const pathname = usePathname()
   const { notifications, unreadCount, markAsRead } = useNotifications()
+  const badgeCount = pathname === '/notifications' ? 0 : unreadCount
 
   async function openNotification(item: NotificationItem) {
     if (!item.isRead) {
@@ -46,14 +48,14 @@ export function NotificationBell() {
             variant="ghost"
             size="icon"
             className="relative"
-            aria-label={`Notifications, ${unreadCount} unread`}
+            aria-label={`Notifications, ${badgeCount} unread`}
           />
         }
       >
         <Bell className="size-4.5" aria-hidden="true" />
-        {unreadCount > 0 && (
+        {badgeCount > 0 && (
           <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-urgent px-1 text-[10px] leading-4 font-semibold text-white">
-            {unreadCount > 9 ? '9+' : unreadCount}
+            {badgeCount > 9 ? '9+' : badgeCount}
           </span>
         )}
       </DropdownMenuTrigger>
@@ -62,7 +64,7 @@ export function NotificationBell() {
           <DropdownMenuLabel>Upcoming &amp; overdue</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        {unreadCount === 0 ? (
+        {badgeCount === 0 ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
             You&apos;re all caught up. Nothing unread.
           </p>

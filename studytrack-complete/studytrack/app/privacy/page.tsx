@@ -40,15 +40,13 @@ export default function PrivacyPage() {
       <section>
         <h2>Files, text, and pictures</h2>
         <p>
-          The text of material you give the reviewer maker or attach in Study Buddie is extracted on our server when you are online. If the site owner
-          has configured an Anthropic API key, Study Buddie sends the extracted text and your request to Anthropic to answer questions or create a reviewer;
-          generated reviewers are checked against the extracted text. Without that key, Study Buddie uses its built-in source-based answer and reviewer tools.
+          The text of material you give the reviewer maker or attach in Study Buddie is extracted on our server when you are online. It is not sent to any AI service.
           We do not keep the original file or extracted attachment text.
           The Reviewer maker saves its generated reviewer; Study Buddie saves the chat message, reply and attachment filename. Please do not upload private or sensitive documents. If you add a profile picture, we store that
           small picture so it can be shown on your profile.
         </p>
         <p>
-          Study Buddie, the study assistant, saves your messages and its replies so you can see your chat later, and you can clear it at any time. Teaching examples you save are private to your account and can be removed in the Teach dialog. When the site owner has configured an Anthropic API key, your current question, up to 10 recent chat messages, the summary and key terms from a selected reviewer, and relevant saved teaching examples may be sent to Anthropic to generate an answer. The assistant may also use Anthropic&apos;s web search tool; relevant search queries and results are processed by that service. Anthropic&apos;s data use is covered by its own terms and privacy policy. Without that key, the assistant does not send chat, reviewer, or teaching content to an AI model; for general questions it sends search terms to Wikipedia and, if that has no answer, DuckDuckGo&apos;s instant answer service. Please do not type passwords or sensitive personal details into the assistant. You can give a reply a thumbs up or thumbs down; we keep that rating to improve the help we give.
+          Study Buddie saves your messages and replies so you can see your chat later, and you can clear it at any time. Teaching examples you save are private to your account and can be removed in the Teach dialog. Study Buddie uses built-in rules and does not require an AI API key. For general questions, it may send a short search query to Wikipedia or DuckDuckGo, but it does not send your full conversation or uploaded file. The assistant is rules-based and may not answer every open-ended question. Please do not type passwords or sensitive personal details into the assistant. You can give a reply a thumbs up or thumbs down; we keep that rating to improve the help we give.
         </p>
       </section>
 
