@@ -405,6 +405,8 @@ function reviewerContext(reviewer: ReviewerInput): string {
 
 const THANKS = /^(thanks|thank you|thank u|salamat|ty)\b/i
 const BYE = /^(bye|goodbye|see you|paalam)\b/i
+const PRACTICE_REQUEST =
+  /\b(?:give|ask|make|create|generate)\s+(?:me\s+)?(?:(?:a|an|another|some)\s+)?(?:practice\s+)?(?:problem|question|exercise|challenge)\b|\b(?:challenge|quiz) me\b/i
 
 export async function answerQuestionDetailed(
   message: string,
@@ -448,6 +450,13 @@ export async function answerQuestionDetailed(
   if (reviewer) {
     const fromReviewer = reviewerAnswer(text, reviewer)
     if (fromReviewer) return done(fromReviewer, 'reviewer')
+  }
+
+  if (PRACTICE_REQUEST.test(text)) {
+    return done(
+      "Sure - here's a math problem: A notebook costs $3. If you buy 4 notebooks, how much will they cost? Reply with your answer and I'll check it.",
+      'practice',
+    )
   }
 
   // Answers the owner taught come before the built-in library, so they can correct or extend it.
