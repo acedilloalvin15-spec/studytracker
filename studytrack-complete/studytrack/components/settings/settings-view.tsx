@@ -36,13 +36,21 @@ export function SettingsView() {
   return (
     <>
       <PageHeader title="Settings" description="Manage your profile, reminders, and account." />
-      <div className="flex max-w-2xl flex-col gap-6">
-        <InstallCard />
-        <ProfileCard />
-        <ReminderCard />
+      <div className="grid w-full max-w-5xl grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+        <div className="lg:col-span-2">
+          <InstallCard />
+        </div>
+        <div className="lg:col-span-2">
+          <ProfileCard />
+        </div>
+        <div className="lg:col-span-2">
+          <ReminderCard />
+        </div>
         <AppearanceCard />
         <PasswordCard />
-        <DangerCard />
+        <div className="lg:col-span-2">
+          <DangerCard />
+        </div>
       </div>
     </>
   )
