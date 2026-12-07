@@ -408,6 +408,60 @@ const BYE = /^(bye|goodbye|see you|paalam)\b/i
 const PRACTICE_REQUEST =
   /\b(?:give|ask|make|create|generate)\s+(?:me\s+)?(?:(?:a|an|another|some)\s+)?(?:practice\s+)?(?:problem|question|exercise|challenge)\b|\b(?:challenge|quiz) me\b/i
 
+const PRACTICE_PROBLEMS = [
+  { prompt: 'What is 8 × 7?', answer: '56' },
+  { prompt: 'What is 45 ÷ 5?', answer: '9' },
+  { prompt: 'What is 12 + 19?', answer: '31' },
+]
+
+function practiceAnswer(message: string, reviewer: ReviewerInput | null, history: ChatTurn[]): string | null {
+  const previous = history.at(-1)
+  if (previous?.role !== 'assistant') return null
+
+  if (reviewer) {
+    const quiz = (reviewer.content.quiz ?? []).find((item) => previous.content.includes(item.question))
+    if (!quiz) return null
+
+    const answer = message.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+    const selectedIndex = /^[a-d]$/.test(answer)
+      ? answer.charCodeAt(0) - 97
+      : quiz.options.findIndex((option) => option.toLowerCase().replace(/[^a-z0-9]/g, '') === answer)
+    if (selectedIndex < 0 || selectedIndex >= quiz.options.length) return null
+
+    const correctLetter = String.fromCharCode(65 + quiz.answer_index)
+    const correctOption = quiz.options[quiz.answer_index]
+    return selectedIndex === quiz.answer_index
+      ? `Correct! ${correctLetter}. ${correctOption}${quiz.explanation ? `\n\n${quiz.explanation}` : ''}`
+      : `Not quite. The answer is ${correctLetter}. ${correctOption}${quiz.explanation ? `\n\n${quiz.explanation}` : ''}`
+  }
+
+  const problem = PRACTICE_PROBLEMS.find((item) => previous.content.includes(item.prompt))
+  if (!problem || !/^-?\d+(?:\.\d+)?$/.test(message.trim())) return null
+  return Number(message.trim()) === Number(problem.answer)
+    ? 'Correct! Want another problem?'
+    : `Not quite. The answer is ${problem.answer}. Want another problem?`
+}
+
+function practiceQuestion(reviewer: ReviewerInput | null, history: ChatTurn[]): string {
+  if (reviewer) {
+    const quiz = reviewer.content.quiz ?? []
+    if (!quiz.length) {
+      return `Your reviewer "${reviewer.title}" doesn't have quiz questions yet. Ask me to explain one of its key terms, or choose another reviewer.`
+    }
+
+    const available = quiz.filter((item) => !history.some((turn) => turn.role === 'assistant' && turn.content.includes(item.question)))
+    const item = (available.length ? available : quiz)[0]
+    const options = item.options.map((option, index) => `${String.fromCharCode(65 + index)}. ${option}`).join('\n')
+    return `From your reviewer "${reviewer.title}":\n\n${item.question}\n\n${options}\n\nReply with the letter or answer text, and I'll check it.`
+  }
+
+  const available = PRACTICE_PROBLEMS.filter(
+    (item) => !history.some((turn) => turn.role === 'assistant' && turn.content.includes(item.prompt)),
+  )
+  const problem = (available.length ? available : PRACTICE_PROBLEMS)[0]
+  return `Sure - try this math problem: ${problem.prompt} Reply with your answer and I'll check it.`
+}
+
 export async function answerQuestionDetailed(
   message: string,
   reviewer: ReviewerInput | null,
@@ -429,6 +483,11 @@ export async function answerQuestionDetailed(
   if (THANKS.test(text)) return done("You're welcome! Ask me anything else whenever you're ready.", 'thanks')
   if (BYE.test(text)) return done('Bye! Good luck with your studies.', 'bye')
 
+  if (!PRACTICE_REQUEST.test(text)) {
+    const checkedAnswer = practiceAnswer(text, reviewer, history)
+    if (checkedAnswer) return done(checkedAnswer, 'practice')
+  }
+
   const calc = calculate(text)
   if (calc) return done(calc, 'calculator')
 
@@ -447,16 +506,13 @@ export async function answerQuestionDetailed(
     if (app) return done(app, 'help')
   }
 
+  if (PRACTICE_REQUEST.test(text)) {
+    return done(practiceQuestion(reviewer, history), 'practice')
+  }
+
   if (reviewer) {
     const fromReviewer = reviewerAnswer(text, reviewer)
     if (fromReviewer) return done(fromReviewer, 'reviewer')
-  }
-
-  if (PRACTICE_REQUEST.test(text)) {
-    return done(
-      "Sure - here's a math problem: A notebook costs $3. If you buy 4 notebooks, how much will they cost? Reply with your answer and I'll check it.",
-      'practice',
-    )
   }
 
   // Answers the owner taught come before the built-in library, so they can correct or extend it.
