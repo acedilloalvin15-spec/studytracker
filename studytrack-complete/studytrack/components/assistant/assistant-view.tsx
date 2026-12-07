@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUp, Brain, Check, Copy, GraduationCap, Lightbulb, ListChecks, Loader2, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowUp, Brain, Check, Copy, GraduationCap, Lightbulb, ListChecks, Loader2, Paperclip, Sparkles, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ export type AssistantMessage = {
   role: 'user' | 'assistant'
   content: string
   feedback?: number | null
+  attachmentName?: string
 }
 
 type ReviewerOption = { id: string; title: string }
@@ -198,11 +199,13 @@ export function AssistantView({
 }) {
   const [messages, setMessages] = useState<AssistantMessage[]>(initialMessages)
   const [input, setInput] = useState('')
+  const [attachment, setAttachment] = useState<File | null>(null)
   const [reviewerId, setReviewerId] = useState('')
   const [sending, setSending] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [teachingsOpen, setTeachingsOpen] = useState(false)
   const scrollRef = useRef<HTMLElement>(null)
+  const attachmentInputRef = useRef<HTMLInputElement>(null)
 
   // The chat is a full-screen overlay: freeze the page behind it so the screen cannot be dragged
   // sideways or bounce up and down. Only the message list scrolls.
@@ -230,18 +233,29 @@ export function AssistantView({
 
   async function send(text: string) {
     const message = text.trim()
-    if (!message || sending) return
+    if ((!message && !attachment) || sending) return
+    if (message.length > 1000) {
+      toast.error('Please keep your message under 1,000 characters.')
+      return
+    }
 
     const tempId = `temp-${Date.now()}`
-    setMessages((prev) => [...prev, { id: tempId, role: 'user', content: message }])
+    const sentAttachment = attachment
+    setMessages((prev) => [
+      ...prev,
+      { id: tempId, role: 'user', content: message || 'Please make a reviewer from this file.', attachmentName: sentAttachment?.name },
+    ])
     setInput('')
     setSending(true)
 
     try {
+      const body = new FormData()
+      body.append('message', message || 'Make a reviewer based on the attached file.')
+      if (reviewerId) body.append('reviewerId', reviewerId)
+      if (sentAttachment) body.append('file', sentAttachment)
       const res = await fetch('/api/assistant/chat', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ message, reviewerId: reviewerId || null }),
+        body,
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -254,6 +268,8 @@ export function AssistantView({
         ...prev.map((m) => (m.id === tempId ? { ...m, id: `saved-${tempId}` } : m)),
         data.reply ?? { id: `reply-${Date.now()}`, role: 'assistant', content: '' },
       ])
+      setAttachment((current) => (current === sentAttachment ? null : current))
+      if (attachmentInputRef.current) attachmentInputRef.current.value = ''
     } catch {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
       setInput(message)
@@ -300,7 +316,7 @@ export function AssistantView({
     }
   }
 
-  const canSend = input.trim().length > 0 && !sending
+  const canSend = (input.trim().length > 0 || attachment !== null) && !sending
 
   return (
     <div className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden overscroll-none bg-background">
@@ -376,11 +392,53 @@ export function AssistantView({
             </div>
           )}
 
+          <input
+            ref={attachmentInputRef}
+            type="file"
+            accept=".pdf,.docx,.txt,.md"
+            className="sr-only"
+            aria-label="Attach a study file"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (!file) return
+              const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+              if (!['pdf', 'docx', 'txt', 'md'].includes(extension)) {
+                toast.error('Attach a PDF, Word (.docx), or text (.txt/.md) file.')
+                event.target.value = ''
+                return
+              }
+              if (file.size > 4 * 1024 * 1024) {
+                toast.error('That file is over 4 MB. Please choose a smaller file.')
+                event.target.value = ''
+                return
+              }
+              setAttachment(file)
+            }}
+          />
+          {attachment && (
+            <div className="flex items-center gap-2 self-end rounded-xl border bg-muted/60 px-3 py-2 text-xs">
+              <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="max-w-56 truncate">{attachment.name}</span>
+              <button
+                type="button"
+                aria-label="Remove attached file"
+                onClick={() => {
+                  setAttachment(null)
+                  if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+                }}
+                className="rounded-full p-1 hover:bg-background"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
           {messages.map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
-                <div className="max-w-[80%] min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-3xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
-                  {m.content}
+                <div className="max-w-[80%] min-w-0 rounded-3xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
+                  {m.attachmentName && <p className="mb-1 flex items-center gap-1 text-xs opacity-80"><Paperclip className="size-3" aria-hidden="true" />{m.attachmentName}</p>}
+                  <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</p>
                 </div>
               </div>
             ) : (
@@ -461,6 +519,16 @@ export function AssistantView({
               void send(input)
             }}
           >
+            <button
+              type="button"
+              aria-label="Attach a study file"
+              title="Attach a PDF, Word, or text file"
+              disabled={sending}
+              onClick={() => attachmentInputRef.current?.click()}
+              className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background disabled:opacity-50"
+            >
+              <Paperclip className="size-4" aria-hidden="true" />
+            </button>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -479,7 +547,7 @@ export function AssistantView({
             </button>
           </form>
           <p className="px-2 text-center text-[11px] text-muted-foreground">
-            Answers can be wrong. Check important details with your notes or teacher.
+            Attach a PDF, Word, or text file to make a source-based reviewer. Answers can be wrong; check important details with your notes or teacher.
           </p>
         </div>
       </footer>

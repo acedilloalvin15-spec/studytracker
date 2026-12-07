@@ -21,7 +21,7 @@ export default function PrivacyPage() {
           <li>Your password, if you sign up with email. It is handled by our sign-in provider (Supabase) and stored in a protected form. We cannot read it.</li>
           <li>What you add to the app: subjects, deadlines, class schedule, exams, review plans, and the reviewers you make.</li>
           <li>Teaching examples you choose to save for your own Study Buddie account.</li>
-          <li>Files you upload to the Reviewer maker, only while a reviewer is being made.</li>
+          <li>Files you upload to the Reviewer maker or attach to a Study Buddie chat, only while text is extracted or a reviewer is made.</li>
         </ul>
       </section>
 
@@ -38,9 +38,9 @@ export default function PrivacyPage() {
       <section>
         <h2>Files, text, and pictures</h2>
         <p>
-          The text of the material you give the reviewer maker is read with simple rules, on your device when you are
-          offline or on our server when you are online. It is not sent to any AI service. We do not keep the original file. We keep the reviewer
-          that is created. Please do not upload private or sensitive documents. If you add a profile picture, we store that
+          The text of material you give the reviewer maker or attach in Study Buddie is read with simple rules, on your device when you are
+          offline or on our server when you are online. It is not sent to any AI service. We do not keep the original file or extracted attachment text.
+          The Reviewer maker saves its generated reviewer; Study Buddie saves the chat message, reply and attachment filename. Please do not upload private or sensitive documents. If you add a profile picture, we store that
           small picture so it can be shown on your profile.
         </p>
         <p>

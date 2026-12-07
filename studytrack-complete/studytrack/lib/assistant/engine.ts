@@ -14,6 +14,8 @@ export type AnswerResult = { reply: string; answered: boolean; source: string }
 
 const MAX_ARTICLE_CHARS = 1400
 const UA = 'FocusCadence/1.0 (student study app)'
+const REVIEWER_REQUEST =
+  /\b(?:make|create|generate|build|prepare|turn)\b[^.?!]{0,100}\b(?:reviewer|study guide|review sheet|flashcards?)\b/i
 
 const STOP = new Set([
   'the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'for', 'is', 'are', 'was', 'be', 'i', 'my', 'me', 'it',
@@ -66,6 +68,19 @@ function bestSentences(text: string, question: string, limit = 3): string[] {
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((x) => x.s)
+}
+
+export function isReviewerRequest(message: string): boolean {
+  return REVIEWER_REQUEST.test(message)
+}
+
+/** Returns source excerpts only; attached-file answers never add unsupported facts. */
+export function answerFromSource(message: string, sourceText: string, sourceName: string): string {
+  const excerpts = bestSentences(sourceText, message, 5)
+  if (!excerpts.length) {
+    return `I couldn't find an answer to that in "${sourceName}". I can only answer from the text I could read in the attached file.`
+  }
+  return `From "${sourceName}":\n\n${excerpts.map((sentence) => `- ${sentence}`).join('\n\n')}`
 }
 
 /** Answers note questions only when a meaningful part of the question matches the reviewer. */
