@@ -19,6 +19,7 @@ export function PushNotificationSettings() {
   const [supported, setSupported] = useState(false)
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported')
   const [subscribed, setSubscribed] = useState(false)
+  const [subscriptionChecked, setSubscriptionChecked] = useState(false)
   const [busy, setBusy] = useState(false)
   const publicKey = process.env.NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY
 
@@ -29,12 +30,21 @@ export function PushNotificationSettings() {
       'serviceWorker' in navigator &&
       'PushManager' in window
     setSupported(canPush)
-    if (!canPush) return
+    if (!canPush) {
+      setSubscriptionChecked(true)
+      return
+    }
     setPermission(Notification.permission)
-    void navigator.serviceWorker.getRegistration().then(async (registration) => {
-      const current = await registration?.pushManager.getSubscription()
-      setSubscribed(!!current)
-    })
+    void navigator.serviceWorker
+      .getRegistration()
+      .then(async (registration) => {
+        const current = await registration?.pushManager.getSubscription()
+        setSubscribed(!!current)
+      })
+      .catch((error) => {
+        console.error('Could not check background notification subscription:', error)
+      })
+      .finally(() => setSubscriptionChecked(true))
   }, [])
 
   async function enable() {
@@ -104,6 +114,8 @@ export function PushNotificationSettings() {
       setBusy(false)
     }
   }
+
+  if (!subscriptionChecked || subscribed) return null
 
   return (
     <Card className="rounded-2xl">
