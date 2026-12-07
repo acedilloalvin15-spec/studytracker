@@ -40,8 +40,8 @@ export default function PrivacyPage() {
       <section>
         <h2>Files, text, and pictures</h2>
         <p>
-          The text of material you give the reviewer maker or attach in Study Buddie is read with simple rules, on your device when you are
-          offline or on our server when you are online. It is not sent to any AI service. We do not keep the original file or extracted attachment text.
+          The text of material you give the reviewer maker or attach in Study Buddie is extracted on our server when you are online. It is not sent to any AI service.
+          We do not keep the original file or extracted attachment text.
           The Reviewer maker saves its generated reviewer; Study Buddie saves the chat message, reply and attachment filename. Please do not upload private or sensitive documents. If you add a profile picture, we store that
           small picture so it can be shown on your profile.
         </p>

@@ -20,7 +20,8 @@ const STOP = new Set([
   'the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'for', 'is', 'are', 'was', 'be', 'i', 'my', 'me', 'it',
   'this', 'that', 'with', 'at', 'from', 'about', 'tell', 'you', 'your', 'please', 'can', 'could', 'would', 'give',
   'what', 'who', 'whom', 'which', 'how', 'why', 'when', 'where', 'do', 'does', 'did', 'explain', 'define', 'meaning',
-  'mean', 'simply', 'briefly', 'some', 'want', 'know',
+  'mean', 'simply', 'briefly', 'some', 'want', 'know', 'file', 'document', 'attachment', 'attached', 'answer',
+  'based', 'content', 'summarize', 'summarise', 'summary', 'overview',
 ])
 
 function words(text: string): string[] {
@@ -58,28 +59,55 @@ function pick<T>(items: T[]): T {
 function bestSentences(text: string, question: string, limit = 3): string[] {
   const qWords = new Set(words(question))
   if (qWords.size === 0) return []
-  return text
+  const sentences = text
     .split(/(?<=[.!?])\s+|\n+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 20)
-    .map((s) => ({ s, score: words(s).filter((w) => qWords.has(w)).length }))
+    .map((s, index) => ({ s, index, terms: new Set(words(s)) }))
+  const frequency = new Map<string, number>()
+  for (const sentence of sentences) {
+    for (const term of qWords) {
+      if (sentence.terms.has(term)) frequency.set(term, (frequency.get(term) ?? 0) + 1)
+    }
+  }
+  return sentences
+    .map(({ s, index, terms }) => {
+      let score = 0
+      for (const term of qWords) {
+        if (terms.has(term)) {
+          const count = frequency.get(term) ?? 0
+          score += Math.log(1 + sentences.length / count)
+        }
+      }
+      return { s, index, score }
+    })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
+    .sort((a, b) => a.index - b.index)
     .map((x) => x.s)
 }
+
+const SUMMARY_REQUEST = /\b(?:summar(?:y|ize|ise)|overview|what (?:is|does) (?:this )?(?:file|document|attachment) (?:about|say|contain|cover)|what(?:'s| is) in (?:the )?(?:file|document|attachment))\b/i
 
 export function isReviewerRequest(message: string): boolean {
   return REVIEWER_REQUEST.test(message)
 }
 
-/** Returns source excerpts only; attached-file answers never add unsupported facts. */
+/** Returns source-backed excerpts only; attached-file answers never add unsupported facts. */
 export function answerFromSource(message: string, sourceText: string, sourceName: string): string {
-  const excerpts = bestSentences(sourceText, message, 5)
+  const sourceSentences = sourceText
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length > 20)
+  const excerpts = SUMMARY_REQUEST.test(message)
+    ? sourceSentences.slice(0, 5)
+    : bestSentences(sourceText, message, 5)
   if (!excerpts.length) {
     return `I couldn't find an answer to that in "${sourceName}". I can only answer from the text I could read in the attached file.`
   }
-  return `From "${sourceName}":\n\n${excerpts.map((sentence) => `- ${sentence}`).join('\n\n')}`
+  const heading = SUMMARY_REQUEST.test(message) ? `Overview from "${sourceName}":` : `From "${sourceName}":`
+  return `${heading}\n\n${excerpts.map((sentence) => `- ${sentence}`).join('\n\n')}`
 }
 
 /** Answers note questions only when a meaningful part of the question matches the reviewer. */
