@@ -1,15 +1,25 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Download, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getDeferredInstall, isInstalledNow, promptInstall, subscribeInstall } from '@/lib/install'
 
 export function InstallCard() {
+  const [showForMobileBrowser, setShowForMobileBrowser] = useState(false)
   const canPrompt = useSyncExternalStore(subscribeInstall, () => getDeferredInstall() !== null, () => false)
-  const installed = useSyncExternalStore(subscribeInstall, () => isInstalledNow(), () => false)
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const mobileBrowser = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    const updateVisibility = () => setShowForMobileBrowser(mobileBrowser && !isInstalledNow())
+    updateVisibility()
+    window.addEventListener('appinstalled', updateVisibility)
+    return () => window.removeEventListener('appinstalled', updateVisibility)
+  }, [])
+
+  if (!showForMobileBrowser) return null
 
   return (
     <Card className="rounded-2xl">
@@ -22,9 +32,7 @@ export function InstallCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {installed ? (
-          <p className="text-sm font-medium text-later">Focus Cadence is installed on this device.</p>
-        ) : canPrompt ? (
+        {canPrompt ? (
           <Button
             className="self-start"
             disabled={busy}
