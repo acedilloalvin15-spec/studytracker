@@ -244,38 +244,47 @@ export function useNotifications() {
   }, [tasks, exams, events, classes, reviews, subjects, readKeys, profile.reminder_settings, profile.timezone, recordedEvents, timezone])
 
   async function markAsRead(id: string) {
+    const previous = reads ?? []
+    const next = [...previous.filter((row) => row.notification_key !== id), { notification_key: id }]
+    await mutateReads(next, { revalidate: false })
     const { error } = await createClient().from('notification_reads').upsert(
       { user_id: userId, notification_key: id, read_at: new Date().toISOString() },
       { onConflict: 'user_id,notification_key' },
     )
-    if (error) throw error
-    await mutateReads((current) => [...(current ?? []).filter((row) => row.notification_key !== id), { notification_key: id }], {
-      revalidate: false,
-    })
+    if (error) {
+      await mutateReads(previous, { revalidate: false })
+      throw error
+    }
   }
 
   async function markAllAsRead() {
     const unread = notifications.filter((item) => !item.isRead)
     if (unread.length === 0) return
+    const previous = reads ?? []
+    const newReads = unread.map((item) => ({ notification_key: item.id }))
+    const readIds = new Set(newReads.map((row) => row.notification_key))
+    await mutateReads(
+      [...previous.filter((row) => !readIds.has(row.notification_key)), ...newReads],
+      { revalidate: false },
+    )
     const now = new Date().toISOString()
     const { error } = await createClient()
       .from('notification_reads')
       .upsert(unread.map((item) => ({ user_id: userId, notification_key: item.id, read_at: now })), {
         onConflict: 'user_id,notification_key',
       })
-    if (error) throw error
-    const allReads = unread.map((item) => ({ notification_key: item.id }))
-    await mutateReads((current) => [
-      ...(current ?? []).filter((row) => !allReads.some((read) => read.notification_key === row.notification_key)),
-      ...allReads,
-    ], { revalidate: false })
+    if (error) {
+      await mutateReads(previous, { revalidate: false })
+      throw error
+    }
   }
 
   return {
     notifications,
     unreadCount: notifications.filter((item) => !item.isRead).length,
     isLoading: tasksLoading || examsLoading || eventsLoading || classesLoading || reviewsLoading || readsLoading || recordedEventsLoading,
-    readError: readError ?? eventsError,
+    readError,
+    historyError: eventsError,
     markAsRead,
     markAllAsRead,
   }

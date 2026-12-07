@@ -29,6 +29,7 @@ export function NotificationsView() {
     unreadCount,
     isLoading,
     readError,
+    historyError,
     markAsRead,
     markAllAsRead,
   } = useNotifications()
@@ -87,7 +88,15 @@ export function NotificationsView() {
         {readError && (
           <Card className="border-destructive/40 bg-destructive/5">
             <CardContent className="py-4 text-sm text-destructive">
-              Notifications could not be loaded. Please try again later.
+              Read status could not be loaded. Mark-as-read actions may not work until connectivity returns.
+            </CardContent>
+          </Card>
+        )}
+
+        {historyError && (
+          <Card className="border-destructive/40 bg-destructive/5">
+            <CardContent className="py-4 text-sm text-destructive">
+              Saved notification history is unavailable. Current reminders are still shown; ask the site administrator to apply `supabase/notifications.sql`.
             </CardContent>
           </Card>
         )}
