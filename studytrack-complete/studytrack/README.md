@@ -17,6 +17,7 @@ Built with Next.js, Tailwind CSS, shadcn/ui, and Supabase (login + database).
 | `/review` | Exams and the automatic day-by-day review plan |
 | `/reviewers` | Upload a PDF, Word, or text file (or paste text) and get a summary, key terms, flashcards, and a practice quiz. Built with simple rules, no AI needed |
 | `/calendar` | Monthly view of deadlines, exams, and classes |
+| `/notifications` | Upcoming and overdue reminders; mark them as read |
 | `/assistant` | Study assistant chat: asks about the app, guides students, and quizzes them on a reviewer |
 | `/settings` | Profile, reminders, theme, change password, delete account |
 
@@ -55,8 +56,10 @@ Add `SUPABASE_SERVICE_ROLE_KEY` (from Supabase **Project Settings > API**) to yo
 
 ## Good to know
 
-- Reminders appear in the notification bell inside the app. The "Email reminders" switch only saves your choice; sending emails would need a scheduled job, which is not included.
+- Reminders appear in the notification bell beside your profile. Open **View all notifications** to mark reminders as read. The list includes deadlines, exams, personal events, upcoming classes, and study sessions. The "Email reminders" switch only saves your choice; sending emails would need a scheduled job, which is not included.
 - All data is protected with Row Level Security, so each student only sees their own rows.
+
+For an existing database, run `supabase/notifications.sql` in Supabase SQL Editor to enable per-account notification read state. New installs get this table from `supabase/schema.sql`.
 
 ## Study assistant (Study Buddie)
 
