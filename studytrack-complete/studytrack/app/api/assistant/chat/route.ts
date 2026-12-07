@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { answerFromSource, answerQuestionDetailed, isReviewerRequest, type ReviewerInput, type TaughtAnswer } from '@/lib/assistant/engine'
-import type { ChatTurn } from '@/lib/assistant/ai'
+import { askAboutAttachment, assistantConfigured, type ChatTurn } from '@/lib/assistant/ai'
 import type { ReviewerContent } from '@/lib/types'
 import { extractTextFromFile } from '@/lib/reviewer-extract'
 import { generateReviewer, ReviewerError } from '@/lib/reviewer-generator'
@@ -19,6 +19,63 @@ const UUID = /^[0-9a-f-]{36}$/i
 
 function fail(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status })
+}
+
+function parseReviewerContent(text: string): ReviewerContent | null {
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start < 0 || end <= start) return null
+
+  try {
+    const value: unknown = JSON.parse(text.slice(start, end + 1))
+    if (!value || typeof value !== 'object') return null
+    const record = value as Record<string, unknown>
+    const key_terms = Array.isArray(record.key_terms)
+      ? record.key_terms.flatMap((item) => {
+          if (!item || typeof item !== 'object') return []
+          const term = (item as Record<string, unknown>).term
+          const definition = (item as Record<string, unknown>).definition
+          return typeof term === 'string' && typeof definition === 'string' ? [{ term, definition }] : []
+        })
+      : []
+    const flashcards = Array.isArray(record.flashcards)
+      ? record.flashcards.flatMap((item) => {
+          if (!item || typeof item !== 'object') return []
+          const question = (item as Record<string, unknown>).question
+          const answer = (item as Record<string, unknown>).answer
+          return typeof question === 'string' && typeof answer === 'string' ? [{ question, answer }] : []
+        })
+      : []
+    const quiz = Array.isArray(record.quiz)
+      ? record.quiz.flatMap((item) => {
+          if (!item || typeof item !== 'object') return []
+          const question = (item as Record<string, unknown>).question
+          const options = (item as Record<string, unknown>).options
+          const answer_index = (item as Record<string, unknown>).answer_index
+          const explanation = (item as Record<string, unknown>).explanation
+          return typeof question === 'string' &&
+            Array.isArray(options) &&
+            options.every((option) => typeof option === 'string') &&
+            typeof answer_index === 'number' &&
+            typeof explanation === 'string'
+            ? [{ question, options, answer_index, explanation }]
+            : []
+        })
+      : []
+
+    return {
+      summary: typeof record.summary === 'string' ? record.summary : '',
+      key_terms,
+      flashcards,
+      quiz,
+    }
+  } catch {
+    return null
+  }
+}
+
+function hasReviewerContent(content: ReviewerContent) {
+  return Boolean(content.summary || content.key_terms.length || content.flashcards.length || content.quiz.length)
 }
 
 export async function POST(request: Request) {
@@ -125,13 +182,35 @@ export async function POST(request: Request) {
   let answered = true
   if (file && isReviewerRequest(message)) {
     try {
-      const made = generateReviewer(sourceText, { questionCount: 5, fallbackTitle: sourceName.replace(/\.[^.]+$/, '') })
-      const verified = verifyContent(made.content, sourceText).content
+      let verifiedContent: ReviewerContent | null = null
+      if (assistantConfigured()) {
+        try {
+          const generated = await askAboutAttachment(message, sourceName, sourceText, true)
+          const parsed = parseReviewerContent(generated)
+          if (parsed) {
+            const verified = verifyContent(parsed, sourceText).content
+            if (hasReviewerContent(verified)) verifiedContent = verified
+          }
+        } catch (error) {
+          console.error('Could not generate an AI reviewer from the attachment:', error)
+        }
+      }
+
+      if (!verifiedContent) {
+        const made = generateReviewer(sourceText, {
+          questionCount: 5,
+          fallbackTitle: sourceName.replace(/\.[^.]+$/, ''),
+        })
+        verifiedContent = verifyContent(made.content, sourceText).content
+      }
+
+      const verified = verifiedContent
       const quizItems = verified.quiz.map((item, index) => {
         const options = item.options.map((option, optionIndex) => `${String.fromCharCode(65 + optionIndex)}. ${option}`).join('\n')
         return `${index + 1}. ${item.question}\n${options}\nAnswer: ${String.fromCharCode(65 + item.answer_index)}. ${item.options[item.answer_index]}${item.explanation ? `\n${item.explanation}` : ''}`
       })
-      const prefix = `Reviewer: ${made.title}\nSource: ${sourceName} (answers checked against the extracted file text)`
+      const reviewerTitle = sourceName.replace(/\.[^.]+$/, '') || 'Study reviewer'
+      const prefix = `Reviewer: ${reviewerTitle}\nSource: ${sourceName} (answers checked against the extracted file text)`
       const sections: Array<{ heading: string; items: string[] }> = [
         { heading: 'Summary', items: verified.summary ? [verified.summary] : [] },
         { heading: 'Key terms', items: verified.key_terms.map((term) => `- ${term.term}: ${term.definition}`) },
@@ -165,7 +244,16 @@ export async function POST(request: Request) {
       )
     }
   } else if (file) {
-    reply = answerFromSource(message, sourceText, sourceName)
+    if (assistantConfigured()) {
+      try {
+        reply = await askAboutAttachment(message, sourceName, sourceText)
+      } catch (error) {
+        console.error('Could not answer from the assistant attachment:', error)
+        reply = answerFromSource(message, sourceText, sourceName)
+      }
+    } else {
+      reply = answerFromSource(message, sourceText, sourceName)
+    }
   } else {
     const result = await answerQuestionDetailed(message, reviewer, taught, history, personal)
     reply = result.reply
