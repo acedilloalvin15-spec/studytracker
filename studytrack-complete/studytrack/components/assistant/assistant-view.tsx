@@ -392,47 +392,6 @@ export function AssistantView({
             </div>
           )}
 
-          <input
-            ref={attachmentInputRef}
-            type="file"
-            accept=".pdf,.docx,.txt,.md"
-            className="sr-only"
-            aria-label="Attach a study file"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (!file) return
-              const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-              if (!['pdf', 'docx', 'txt', 'md'].includes(extension)) {
-                toast.error('Attach a PDF, Word (.docx), or text (.txt/.md) file.')
-                event.target.value = ''
-                return
-              }
-              if (file.size > 4 * 1024 * 1024) {
-                toast.error('That file is over 4 MB. Please choose a smaller file.')
-                event.target.value = ''
-                return
-              }
-              setAttachment(file)
-            }}
-          />
-          {attachment && (
-            <div className="flex items-center gap-2 self-end rounded-xl border bg-muted/60 px-3 py-2 text-xs">
-              <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="max-w-56 truncate">{attachment.name}</span>
-              <button
-                type="button"
-                aria-label="Remove attached file"
-                onClick={() => {
-                  setAttachment(null)
-                  if (attachmentInputRef.current) attachmentInputRef.current.value = ''
-                }}
-                className="rounded-full p-1 hover:bg-background"
-              >
-                <X className="size-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
           {messages.map((m) =>
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
@@ -495,6 +454,50 @@ export function AssistantView({
 
       <footer className="shrink-0 border-t bg-background px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
         <div className="mx-auto flex max-w-2xl flex-col gap-2">
+          <input
+            ref={attachmentInputRef}
+            type="file"
+            accept=".pdf,.docx,.txt,.md"
+            className="sr-only"
+            aria-label="Attach a study file"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (!file) return
+              const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+              if (!['pdf', 'docx', 'txt', 'md'].includes(extension)) {
+                toast.error('Attach a PDF, Word (.docx), or text (.txt/.md) file.')
+                event.target.value = ''
+                return
+              }
+              if (file.size > 4 * 1024 * 1024) {
+                toast.error('That file is over 4 MB. Please choose a smaller file.')
+                event.target.value = ''
+                return
+              }
+              setAttachment(file)
+            }}
+          />
+          {attachment && (
+            <div
+              role="status"
+              className="flex min-w-0 items-center gap-2 self-start rounded-xl border bg-muted/60 px-3 py-2 text-xs"
+            >
+              <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="max-w-[min(70vw,20rem)] truncate">{attachment.name}</span>
+              <span className="shrink-0 text-muted-foreground">Ready to send</span>
+              <button
+                type="button"
+                aria-label="Remove attached file"
+                onClick={() => {
+                  setAttachment(null)
+                  if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+                }}
+                className="rounded-full p-1 hover:bg-background"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {reviewers.length > 0 && (
             <label className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
               Reviewer:
@@ -525,9 +528,10 @@ export function AssistantView({
               title="Attach a PDF, Word, or text file"
               disabled={sending}
               onClick={() => attachmentInputRef.current?.click()}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background disabled:opacity-50"
+              className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-xs text-muted-foreground hover:bg-background disabled:opacity-50"
             >
               <Paperclip className="size-4" aria-hidden="true" />
+              <span>Attach</span>
             </button>
             <input
               value={input}
