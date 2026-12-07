@@ -58,7 +58,7 @@ You can make new quiz questions or flashcards from the same reviewer with the Ne
     id: 'calendar',
     title: 'Calendar',
     keywords: ['calendar', 'month', 'month view', 'deadlines', 'view'],
-    body: `The Calendar page shows a monthly view of your deadlines, exams and classes, so you can see the whole month at a glance.`,
+    body: `The Calendar page shows deadlines, exams, weekly classes, planned review sessions and personal events in a monthly view. Select a day to see its schedule, and add, edit or remove personal events from the calendar.`,
   },
   {
     id: 'reminders',

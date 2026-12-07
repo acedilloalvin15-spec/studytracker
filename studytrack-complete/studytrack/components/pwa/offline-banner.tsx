@@ -32,7 +32,7 @@ export function OfflineBanner() {
         toast("You're offline", {
           id: 'connectivity-status',
           description:
-            'You can still add and change deadlines, subjects, classes, and exams. They are saved on your phone and sent when you are back online.',
+            'You can still add and change deadlines, subjects, classes, exams, and calendar events. They are saved on your phone and sent when you are back online.',
           icon: <WifiOff className="size-4 text-urgent" aria-hidden="true" />,
           duration: 3000,
         })

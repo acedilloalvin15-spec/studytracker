@@ -25,7 +25,7 @@ export function OfflineSync() {
       if (cancelled) return
       setOfflineOwner(userId)
 
-      // Show saved reviewers right away. Deadlines, subjects, classes, and exams load themselves.
+      // Show saved reviewers right away. Deadlines, classes, exams, and calendar events load themselves.
       for (const [key, data] of readAllOffline()) {
         if (data !== null && !QUEUEABLE_TABLES.includes(key)) mutate(key, data, { revalidate: false })
       }

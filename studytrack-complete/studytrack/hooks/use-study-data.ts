@@ -4,6 +4,7 @@ import useSWR from 'swr'
 import { createClient } from '@/lib/supabase/client'
 import { fetchTableRows } from '@/lib/offline-data'
 import type {
+  CalendarEvent,
   ClassSession,
   Exam,
   Profile,
@@ -37,6 +38,10 @@ export function useReviewSessions() {
   return useSWR<ReviewSession[]>('review_sessions', () =>
     fetchTable<ReviewSession>('review_sessions', 'session_date'),
   )
+}
+
+export function useCalendarEvents() {
+  return useSWR<CalendarEvent[]>('calendar_events', () => fetchTable<CalendarEvent>('calendar_events', 'event_date'))
 }
 
 export function useProfile(userId: string, fallbackData?: Profile) {

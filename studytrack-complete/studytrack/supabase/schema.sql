@@ -73,10 +73,26 @@ create table if not exists public.review_sessions (
   created_at timestamptz not null default now()
 );
 
+-- ---------- personal calendar events ----------
+create table if not exists public.calendar_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  subject_id uuid references public.subjects (id) on delete set null,
+  title text not null check (char_length(title) between 1 and 120),
+  description text check (char_length(description) <= 1000),
+  event_date date not null,
+  start_time time,
+  end_time time,
+  created_at timestamptz not null default now(),
+  check ((start_time is null) = (end_time is null)),
+  check (start_time is null or end_time > start_time)
+);
+
 create index if not exists tasks_user_due_idx on public.tasks (user_id, due_at);
 create index if not exists classes_user_day_idx on public.classes (user_id, day_of_week);
 create index if not exists exams_user_date_idx on public.exams (user_id, exam_date);
 create index if not exists review_user_date_idx on public.review_sessions (user_id, session_date);
+create index if not exists calendar_events_user_date_idx on public.calendar_events (user_id, event_date);
 
 -- ---------- Row Level Security: every user only sees their own rows ----------
 alter table public.profiles enable row level security;
@@ -85,6 +101,7 @@ alter table public.tasks enable row level security;
 alter table public.classes enable row level security;
 alter table public.exams enable row level security;
 alter table public.review_sessions enable row level security;
+alter table public.calendar_events enable row level security;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 drop policy if exists "profiles_insert_own" on public.profiles;
@@ -96,7 +113,7 @@ create policy "profiles_update_own" on public.profiles for update using (auth.ui
 do $$
 declare t text;
 begin
-  foreach t in array array['subjects', 'tasks', 'classes', 'exams', 'review_sessions']
+  foreach t in array array['subjects', 'tasks', 'classes', 'exams', 'review_sessions', 'calendar_events']
   loop
     execute format('drop policy if exists "%1$s_select_own" on public.%1$s', t);
     execute format('drop policy if exists "%1$s_insert_own" on public.%1$s', t);

@@ -20,6 +20,7 @@ const DEFAULTS: Record<string, Row> = {
   exams: { title: null },
   review_sessions: { is_done: false },
   reviewers: { subject_id: null, source_name: null },
+  calendar_events: { subject_id: null, description: null, start_time: null, end_time: null },
 }
 
 const NOT_FILTERS = new Set(['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'])
@@ -120,7 +121,9 @@ export function applyOps(table: string, serverRows: Row[], ops: QueuedOp[], owne
   const goneSubjects = idsDeleted(ops, 'subjects')
   const goneExams = idsDeleted(ops, 'exams')
   if (goneSubjects.size) {
-    if (table === 'tasks' || table === 'reviewers') rows = rows.map((r) => (goneSubjects.has(String(r.subject_id)) ? { ...r, subject_id: null } : r))
+    if (table === 'tasks' || table === 'reviewers' || table === 'calendar_events') {
+      rows = rows.map((r) => (goneSubjects.has(String(r.subject_id)) ? { ...r, subject_id: null } : r))
+    }
     if (table === 'classes' || table === 'exams' || table === 'review_sessions') {
       rows = rows.filter((r) => !goneSubjects.has(String(r.subject_id)))
     }
