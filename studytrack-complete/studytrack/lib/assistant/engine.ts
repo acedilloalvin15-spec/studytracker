@@ -467,6 +467,7 @@ export async function answerQuestionDetailed(
   reviewer: ReviewerInput | null,
   taught: TaughtAnswer[] = [],
   history: ChatTurn[] = [],
+  personalTeachings: TaughtAnswer[] = [],
 ): Promise<AnswerResult> {
   const text = message.trim()
   const done = (reply: string, source: string): AnswerResult => ({ reply, answered: true, source })
@@ -515,6 +516,9 @@ export async function answerQuestionDetailed(
     if (fromReviewer) return done(fromReviewer, 'reviewer')
   }
 
+  const personalHit = bestEntry(text, personalTeachings)
+  if (personalHit) return done(personalHit.answer, 'personal-teaching')
+
   // Answers the owner taught come before the built-in library, so they can correct or extend it.
   const taughtHit = bestEntry(text, taught)
   if (taughtHit) return done(taughtHit.answer, 'taught')
@@ -539,7 +543,19 @@ export async function answerQuestionDetailed(
   // Optional: a real AI model, only when the owner has set ANTHROPIC_API_KEY.
   if (assistantConfigured()) {
     try {
-      const system = buildSystemPrompt(findHelpArticles(text, 3), reviewer ? reviewerContext(reviewer) : undefined)
+      const personalKnowledge = personalTeachings
+        .map((entry) => ({ entry, score: scoreKeywords(text, entry.keywords) }))
+        .filter((match) => match.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5)
+        .map(({ entry }) => `Keywords: ${entry.keywords.join(', ')}\nAnswer: ${entry.answer}`)
+        .join('\n\n')
+        .slice(0, 10000)
+      const system = buildSystemPrompt(
+        findHelpArticles(text, 3),
+        reviewer ? reviewerContext(reviewer) : undefined,
+        personalKnowledge || undefined,
+      )
       const recentTurns = history.slice(-10).filter((turn) => turn.content.trim())
       const reply = await askAssistant(system, [...recentTurns, { role: 'user', content: text }])
       return done(reply, 'ai')

@@ -247,6 +247,25 @@ alter table public.assistant_knowledge enable row level security;
 drop policy if exists "knowledge_read_all" on public.assistant_knowledge;
 create policy "knowledge_read_all" on public.assistant_knowledge for select to authenticated using (true);
 
+-- Personal teaching examples. Each student can manage and use only their own.
+create table if not exists public.assistant_teachings (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  keywords text[] not null check (cardinality(keywords) between 1 and 12),
+  answer text not null check (char_length(answer) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists assistant_teachings_user_created_idx
+  on public.assistant_teachings (user_id, created_at desc);
+alter table public.assistant_teachings enable row level security;
+drop policy if exists "teachings_select_own" on public.assistant_teachings;
+drop policy if exists "teachings_insert_own" on public.assistant_teachings;
+drop policy if exists "teachings_delete_own" on public.assistant_teachings;
+create policy "teachings_select_own" on public.assistant_teachings for select to authenticated using (auth.uid() = user_id);
+create policy "teachings_insert_own" on public.assistant_teachings for insert to authenticated with check (auth.uid() = user_id);
+create policy "teachings_delete_own" on public.assistant_teachings for delete to authenticated using (auth.uid() = user_id);
+
 -- 2) assistant_unanswered: questions Study Buddie could not answer. Stored WITHOUT user id.
 --    Students can only add rows; nobody but you (dashboard) can read them.
 create table if not exists public.assistant_unanswered (

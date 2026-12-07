@@ -60,11 +60,11 @@ Add `SUPABASE_SERVICE_ROLE_KEY` (from Supabase **Project Settings > API**) to yo
 
 ## Study assistant (Study Buddie)
 
-Study Buddie answers greetings and calculations directly, uses help articles for app questions, and can use approved answers and a selected reviewer. With an Anthropic API key, it can also explain difficult topics, formulas, trivia, and essay writing, keep recent chat context, and search the web for current or fact-sensitive questions. Search citations are included with answers. Without an API key, it falls back to its built-in facts and Wikipedia/DuckDuckGo lookups. This is curated knowledge matching, not automatic model fine-tuning: thumbs-up/down feedback is saved but does not change answers by itself.
+Study Buddie answers greetings and calculations directly, uses help articles for app questions, and can use approved answers and a selected reviewer. Students can open **Teach** in the assistant chat to save private keyword-and-answer examples for their own account; matching examples are used directly, and recent examples can guide the AI model when configured. Students can review and remove their examples at any time. This is personalized knowledge, not automatic model fine-tuning: thumbs-up/down feedback is saved but does not change answers by itself.
 
-To enable broad AI answers and live web search, set the server-only `ANTHROPIC_API_KEY` environment variable; `ASSISTANT_MODEL` can optionally select a model. Anthropic API usage and web searches may incur charges. Never expose the key in client-side code.
+To enable stronger open-ended answers and live web search, set the server-only `ANTHROPIC_API_KEY` environment variable; `ASSISTANT_MODEL` can optionally select a model. Without an API key, it falls back to its built-in facts and Wikipedia/DuckDuckGo lookups. Anthropic API usage and web searches may incur charges. Never expose the key in client-side code.
 
-New installs get the assistant tables from `supabase/schema.sql`. For an existing database, run `supabase/assistant-knowledge.sql` in Supabase SQL Editor to enable curated answers and anonymous unanswered-question collection. To review common unanswered questions, use:
+New installs get the assistant tables from `supabase/schema.sql`. For an existing database, run `supabase/assistant-knowledge.sql` in Supabase SQL Editor to enable curated answers, personal teachings, and anonymous unanswered-question collection. If those assistant tables already exist, you can instead run `supabase/assistant-teachings.sql` to add just the personal teaching feature. To review common unanswered questions, use:
 
 ```sql
 select question, count(*) as reports
