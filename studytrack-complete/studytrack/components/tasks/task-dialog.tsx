@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { addDays, format, parseISO } from 'date-fns'
@@ -55,6 +55,7 @@ export function TaskDialog({
   task?: Task | null
 }) {
   const { data: subjects } = useSubjects()
+  const [visibleViewport, setVisibleViewport] = useState<{ height: number; top: number } | null>(null)
   const {
     register,
     control,
@@ -66,6 +67,32 @@ export function TaskDialog({
   useEffect(() => {
     if (open) reset(defaults(task))
   }, [open, task, reset])
+
+  useEffect(() => {
+    if (!open) {
+      setVisibleViewport(null)
+      return
+    }
+
+    function updateVisibleViewport() {
+      const viewport = window.visualViewport
+      setVisibleViewport({
+        height: viewport?.height ?? window.innerHeight,
+        top: viewport?.offsetTop ?? 0,
+      })
+    }
+
+    updateVisibleViewport()
+    window.addEventListener('resize', updateVisibleViewport)
+    window.visualViewport?.addEventListener('resize', updateVisibleViewport)
+    window.visualViewport?.addEventListener('scroll', updateVisibleViewport)
+
+    return () => {
+      window.removeEventListener('resize', updateVisibleViewport)
+      window.visualViewport?.removeEventListener('resize', updateVisibleViewport)
+      window.visualViewport?.removeEventListener('scroll', updateVisibleViewport)
+    }
+  }, [open])
 
   async function onSubmit(values: TaskValues) {
     const payload = {
@@ -98,7 +125,17 @@ export function TaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h-[min(42rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-lg">
+      <DialogContent
+        className="grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-lg"
+        style={
+          visibleViewport
+            ? {
+                height: `${Math.min(672, Math.max(1, visibleViewport.height - 32))}px`,
+                top: `${visibleViewport.top + visibleViewport.height / 2}px`,
+              }
+            : { height: 'min(42rem, calc(100dvh - 2rem))' }
+        }
+      >
         <DialogHeader>
           <DialogTitle>{task ? 'Edit task' : 'Add a task'}</DialogTitle>
           <DialogDescription>Homework, projects, quizzes — anything with a deadline.</DialogDescription>
