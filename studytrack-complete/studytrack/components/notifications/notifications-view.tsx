@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpenCheck, CalendarDays, Check, CheckCheck, GraduationCap, ListChecks } from 'lucide-react'
+import { BookOpenCheck, CalendarDays, Check, CheckCheck, GraduationCap, ListChecks, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -30,8 +30,10 @@ export function NotificationsView() {
     isLoading,
     readError,
     historyError,
+    dismissError,
     markAsRead,
     markAllAsRead,
+    clearAll,
   } = useNotifications()
 
   const readCount = notifications.length - unreadCount
@@ -69,16 +71,38 @@ export function NotificationsView() {
     }
   }
 
+  async function clearNotifications() {
+    if (!window.confirm('Clear all notifications from this page? Your tasks, events, and schedule will not be deleted.')) return
+    try {
+      await clearAll()
+      setFilter('all')
+      toast.success('Notifications cleared.')
+    } catch {
+      toast.error('Could not clear notifications. Please try again.')
+    }
+  }
+
   return (
     <>
       <PageHeader
         title="Notifications"
         description="Keep up with upcoming events, classes, exams, study sessions, and deadlines."
         actions={
-          <Button size="sm" variant="outline" onClick={() => void markAll()} disabled={unreadCount === 0 || isLoading || !!readError}>
-            <CheckCheck aria-hidden="true" />
-            Mark all as read
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => void markAll()} disabled={unreadCount === 0 || isLoading || !!readError}>
+              <CheckCheck aria-hidden="true" />
+              Mark all as read
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void clearNotifications()}
+              disabled={notifications.length === 0 || isLoading || !!dismissError}
+            >
+              <Trash2 aria-hidden="true" />
+              Clear notifications
+            </Button>
+          </div>
         }
       />
 
@@ -97,6 +121,14 @@ export function NotificationsView() {
           <Card className="border-destructive/40 bg-destructive/5">
             <CardContent className="py-4 text-sm text-destructive">
               Saved notification history is unavailable. Current reminders are still shown; ask the site administrator to apply `supabase/notifications.sql`.
+            </CardContent>
+          </Card>
+        )}
+
+        {dismissError && (
+          <Card className="border-destructive/40 bg-destructive/5">
+            <CardContent className="py-4 text-sm text-destructive">
+              Notification clearing is unavailable. Ask the site administrator to apply the latest `supabase/notifications.sql` migration.
             </CardContent>
           </Card>
         )}

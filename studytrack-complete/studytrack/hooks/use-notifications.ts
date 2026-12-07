@@ -22,6 +22,7 @@ export type NotificationItem = {
 }
 
 type ReadRow = { notification_key: string }
+type DismissedRow = { notification_key: string }
 type NotificationEventRow = {
   notification_key: string
   kind: NotificationKind
@@ -197,6 +198,22 @@ export function useNotifications() {
     },
   )
   const {
+    data: dismissed,
+    error: dismissError,
+    isLoading: dismissedLoading,
+    mutate: mutateDismissed,
+  } = useSWR<DismissedRow[]>(
+    ['notification-dismissals', userId],
+    async () => {
+      const { data, error } = await createClient()
+        .from('notification_dismissals')
+        .select('notification_key')
+        .eq('user_id', userId)
+      if (error) throw error
+      return data ?? []
+    },
+  )
+  const {
     data: recordedEvents,
     error: eventsError,
     isLoading: recordedEventsLoading,
@@ -216,6 +233,7 @@ export function useNotifications() {
   )
 
   const readKeys = useMemo(() => new Set((reads ?? []).map((row) => row.notification_key)), [reads])
+  const dismissedKeys = useMemo(() => new Set((dismissed ?? []).map((row) => row.notification_key)), [dismissed])
   const notifications = useMemo(() => {
     const currentItems = buildNotifications({
       tasks,
@@ -240,8 +258,10 @@ export function useNotifications() {
         isRead: readKeys.has(event.notification_key),
       })
     }
-    return [...byId.values()].sort((a, b) => a.timestamp - b.timestamp)
-  }, [tasks, exams, events, classes, reviews, subjects, readKeys, profile.reminder_settings, profile.timezone, recordedEvents, timezone])
+    return [...byId.values()]
+      .filter((item) => !dismissedKeys.has(item.id))
+      .sort((a, b) => a.timestamp - b.timestamp)
+  }, [tasks, exams, events, classes, reviews, subjects, readKeys, dismissedKeys, profile.reminder_settings, profile.timezone, recordedEvents, timezone])
 
   async function markAsRead(id: string) {
     const previous = reads ?? []
@@ -279,13 +299,36 @@ export function useNotifications() {
     }
   }
 
+  async function clearAll() {
+    if (notifications.length === 0) return
+    const previous = dismissed ?? []
+    const rows = notifications.map((item) => ({ notification_key: item.id }))
+    const dismissedIds = new Set(rows.map((row) => row.notification_key))
+    await mutateDismissed(
+      [...previous.filter((row) => !dismissedIds.has(row.notification_key)), ...rows],
+      { revalidate: false },
+    )
+    const { error } = await createClient()
+      .from('notification_dismissals')
+      .upsert(
+        notifications.map((item) => ({ user_id: userId, notification_key: item.id, dismissed_at: new Date().toISOString() })),
+        { onConflict: 'user_id,notification_key' },
+      )
+    if (error) {
+      await mutateDismissed(previous, { revalidate: false })
+      throw error
+    }
+  }
+
   return {
     notifications,
     unreadCount: notifications.filter((item) => !item.isRead).length,
-    isLoading: tasksLoading || examsLoading || eventsLoading || classesLoading || reviewsLoading || readsLoading || recordedEventsLoading,
+    isLoading: tasksLoading || examsLoading || eventsLoading || classesLoading || reviewsLoading || readsLoading || dismissedLoading || recordedEventsLoading,
     readError,
     historyError: eventsError,
+    dismissError,
     markAsRead,
     markAllAsRead,
+    clearAll,
   }
 }
