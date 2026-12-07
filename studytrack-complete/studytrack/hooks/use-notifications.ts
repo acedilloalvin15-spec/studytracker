@@ -1,12 +1,13 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import useSWR from 'swr'
-import { addDays, differenceInCalendarDays, format, parseISO, startOfDay } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 import { createClient } from '@/lib/supabase/client'
 import { useCurrentUser } from '@/components/app/user-provider'
 import { useCalendarEvents, useClasses, useExams, useReviewSessions, useSubjectMap, useTasks } from '@/hooks/use-study-data'
-import { formatDue, isoDay, toDateKey } from '@/lib/dates'
+import { formatDue, isoDay } from '@/lib/dates'
 import type { CalendarEvent, ClassSession, Exam, ReviewSession, Task } from '@/lib/types'
 
 export type NotificationKind = 'task' | 'exam' | 'event' | 'class' | 'review'
@@ -21,12 +22,24 @@ export type NotificationItem = {
 }
 
 type ReadRow = { notification_key: string }
+type NotificationEventRow = {
+  notification_key: string
+  kind: NotificationKind
+  title: string
+  detail: string
+  href: string
+  scheduled_for: string
+}
 
-function dateDetail(date: Date) {
-  const days = differenceInCalendarDays(date, startOfDay(new Date()))
-  if (days === 0) return `Today · ${format(date, 'h:mm a')}`
-  if (days === 1) return `Tomorrow · ${format(date, 'h:mm a')}`
-  return format(date, "EEE, MMM d 'at' h:mm a")
+function dateDetail(date: Date, timezone: string) {
+  const days = differenceInCalendarDays(
+    parseISO(formatInTimeZone(date, timezone, 'yyyy-MM-dd')),
+    parseISO(formatInTimeZone(new Date(), timezone, 'yyyy-MM-dd')),
+  )
+  const time = formatInTimeZone(date, timezone, 'h:mm a')
+  if (days === 0) return `Today · ${time}`
+  if (days === 1) return `Tomorrow · ${time}`
+  return `${formatInTimeZone(date, timezone, 'EEE, MMM d')} at ${time}`
 }
 
 function buildNotifications({
@@ -38,6 +51,7 @@ function buildNotifications({
   subjects,
   readKeys,
   reminderSettings,
+  timezone,
 }: {
   tasks: Task[]
   exams: Exam[]
@@ -47,9 +61,11 @@ function buildNotifications({
   subjects: Map<string, { name: string }>
   readKeys: Set<string>
   reminderSettings: { three_days: boolean; one_day: boolean; due_day: boolean }
+  timezone: string
 }): NotificationItem[] {
   const now = new Date()
-  const start = startOfDay(now)
+  const todayKey = formatInTimeZone(now, timezone, 'yyyy-MM-dd')
+  const start = parseISO(todayKey)
   const end = addDays(start, 30)
   const horizonHours = reminderSettings.three_days ? 72 : reminderSettings.one_day ? 24 : reminderSettings.due_day ? 0 : -1
   const items: NotificationItem[] = []
@@ -62,7 +78,7 @@ function buildNotifications({
     if (task.is_completed) continue
     const due = parseISO(task.due_at)
     const hours = (due.getTime() - now.getTime()) / 36e5
-    const sameDay = due.toDateString() === now.toDateString()
+    const sameDay = formatInTimeZone(due, timezone, 'yyyy-MM-dd') === todayKey
     if (hours >= 0 && (horizonHours < 0 || (hours > horizonHours && !(reminderSettings.due_day && sameDay)))) continue
     const subjectName = task.subject_id ? subjects.get(task.subject_id)?.name : undefined
     add({
@@ -93,13 +109,13 @@ function buildNotifications({
   for (const event of events) {
     const date = parseISO(event.event_date)
     if (date < start || date > end) continue
-    const startsAt = event.start_time ? parseISO(`${event.event_date}T${event.start_time}`) : date
+    const startsAt = event.start_time ? fromZonedTime(`${event.event_date}T${event.start_time}`, timezone) : date
     const subjectName = event.subject_id ? subjects.get(event.subject_id)?.name : undefined
     add({
       id: `event:${event.id}`,
       kind: 'event',
       title: event.title,
-      detail: `${subjectName ? `${subjectName} · ` : ''}${event.start_time ? dateDetail(startsAt) : format(date, 'EEE, MMM d')}`,
+      detail: `${subjectName ? `${subjectName} · ` : ''}${event.start_time ? dateDetail(startsAt, timezone) : format(date, 'EEE, MMM d')}`,
       href: '/calendar',
       timestamp: startsAt.getTime(),
     })
@@ -120,17 +136,17 @@ function buildNotifications({
   }
 
   for (let offset = 0; offset < 7; offset++) {
-    const date = addDays(start, offset)
-    const dateKey = toDateKey(date)
-    for (const session of classes.filter((item) => item.day_of_week === isoDay(date))) {
-      const startsAt = parseISO(`${dateKey}T${session.start_time}`)
+    const localDate = addDays(start, offset)
+    const dateKey = format(localDate, 'yyyy-MM-dd')
+    for (const session of classes.filter((item) => item.day_of_week === isoDay(localDate))) {
+      const startsAt = fromZonedTime(`${dateKey}T${session.start_time}`, timezone)
       if (startsAt < now) continue
       const subject = subjects.get(session.subject_id)?.name ?? 'Class'
       add({
         id: `class:${session.id}:${dateKey}`,
         kind: 'class',
         title: subject,
-        detail: `${dateDetail(startsAt)}${session.room ? ` · ${session.room}` : ''}`,
+        detail: `${dateDetail(startsAt, timezone)}${session.room ? ` · ${session.room}` : ''}`,
         href: '/schedule',
         timestamp: startsAt.getTime(),
       })
@@ -141,7 +157,23 @@ function buildNotifications({
 }
 
 export function useNotifications() {
-  const { userId, profile } = useCurrentUser()
+  const { userId, profile, mutateProfile } = useCurrentUser()
+  const timezone = profile.timezone ?? 'UTC'
+  useEffect(() => {
+    const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    if (profile.timezone === localTimezone || !navigator.onLine) return
+    void createClient()
+      .from('profiles')
+      .update({ timezone: localTimezone })
+      .eq('id', userId)
+      .then(({ error }) => {
+        if (error) {
+          console.error('Could not save notification time zone:', error.message)
+          return
+        }
+        void mutateProfile({ ...profile, timezone: localTimezone }, { revalidate: false })
+      })
+  }, [profile, userId, mutateProfile])
   const { data: tasks = [], isLoading: tasksLoading } = useTasks()
   const { data: exams = [], isLoading: examsLoading } = useExams()
   const { data: events = [], isLoading: eventsLoading } = useCalendarEvents()
@@ -164,22 +196,52 @@ export function useNotifications() {
       return data ?? []
     },
   )
+  const {
+    data: recordedEvents,
+    error: eventsError,
+    isLoading: recordedEventsLoading,
+  } = useSWR<NotificationEventRow[]>(
+    ['notification-events', userId],
+    async () => {
+      const { data, error } = await createClient()
+        .from('notification_events')
+        .select('notification_key, kind, title, detail, href, scheduled_for')
+        .eq('user_id', userId)
+        .gte('scheduled_for', addDays(new Date(), -90).toISOString())
+        .order('scheduled_for', { ascending: true })
+        .limit(500)
+      if (error) throw error
+      return (data ?? []) as NotificationEventRow[]
+    },
+  )
 
   const readKeys = useMemo(() => new Set((reads ?? []).map((row) => row.notification_key)), [reads])
-  const notifications = useMemo(
-    () =>
-      buildNotifications({
-        tasks,
-        exams,
-        events,
-        classes,
-        reviews,
-        subjects,
-        readKeys,
-        reminderSettings: profile.reminder_settings,
-      }),
-    [tasks, exams, events, classes, reviews, subjects, readKeys, profile.reminder_settings],
-  )
+  const notifications = useMemo(() => {
+    const currentItems = buildNotifications({
+      tasks,
+      exams,
+      events,
+      classes,
+      reviews,
+      subjects,
+      readKeys,
+      reminderSettings: profile.reminder_settings,
+      timezone,
+    })
+    const byId = new Map(currentItems.map((item) => [item.id, item]))
+    for (const event of recordedEvents ?? []) {
+      byId.set(event.notification_key, {
+        id: event.notification_key,
+        kind: event.kind,
+        title: event.title,
+        detail: event.detail,
+        href: event.href,
+        timestamp: new Date(event.scheduled_for).getTime(),
+        isRead: readKeys.has(event.notification_key),
+      })
+    }
+    return [...byId.values()].sort((a, b) => a.timestamp - b.timestamp)
+  }, [tasks, exams, events, classes, reviews, subjects, readKeys, profile.reminder_settings, profile.timezone, recordedEvents, timezone])
 
   async function markAsRead(id: string) {
     const { error } = await createClient().from('notification_reads').upsert(
@@ -212,8 +274,8 @@ export function useNotifications() {
   return {
     notifications,
     unreadCount: notifications.filter((item) => !item.isRead).length,
-    isLoading: tasksLoading || examsLoading || eventsLoading || classesLoading || reviewsLoading || readsLoading,
-    readError,
+    isLoading: tasksLoading || examsLoading || eventsLoading || classesLoading || reviewsLoading || readsLoading || recordedEventsLoading,
+    readError: readError ?? eventsError,
     markAsRead,
     markAllAsRead,
   }

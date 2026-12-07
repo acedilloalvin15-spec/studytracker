@@ -1,5 +1,5 @@
 /* Focus Cadence service worker: keeps the app usable when there is no internet. */
-const VERSION = 'v4'
+const VERSION = 'v5'
 const STATIC_CACHE = `focuscadence-static-${VERSION}`
 const PAGE_CACHE = `focuscadence-pages-${VERSION}`
 const OFFLINE_URL = '/offline'
@@ -64,6 +64,35 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'CACHE_PAGES') {
     event.waitUntil(cachePages(event.data.urls || []))
   }
+})
+
+self.addEventListener('push', (event) => {
+  if (!event.data) return
+  event.waitUntil(
+    (async () => {
+      const payload = event.data.json()
+      await self.registration.showNotification(payload.title, {
+        body: payload.body,
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        tag: payload.notificationKey,
+        renotify: false,
+        data: { url: payload.url },
+      })
+    })(),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = new URL(event.notification.data?.url || '/notifications', self.location.origin).href
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      const existing = clients.find((client) => client.url === target)
+      if (existing) return existing.focus()
+      return self.clients.openWindow(target)
+    }),
+  )
 })
 
 self.addEventListener('fetch', (event) => {

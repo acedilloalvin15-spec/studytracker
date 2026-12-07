@@ -20,6 +20,7 @@ export default function PrivacyPage() {
           <li>Your name and email address when you create an account, or when you sign in with Google.</li>
           <li>Your password, if you sign up with email. It is handled by our sign-in provider (Supabase) and stored in a protected form. We cannot read it.</li>
           <li>What you add to the app: subjects, deadlines, class schedule, exams, review plans, and the reviewers you make.</li>
+          <li>Notification history and the browser push subscription and time zone for each device where you enable background notifications.</li>
           <li>Teaching examples you choose to save for your own Study Buddie account.</li>
           <li>Files you upload to the Reviewer maker or attach to a Study Buddie chat, only while text is extracted or a reviewer is made.</li>
         </ul>
@@ -31,6 +32,7 @@ export default function PrivacyPage() {
           <li>To run your account and show you your own deadlines, schedule, and reviewers.</li>
           <li>To send you the email that confirms your address or resets your password.</li>
           <li>To make a reviewer from the file or text you choose to give us.</li>
+          <li>To send reminders to devices where you have enabled browser notifications, including when the app is closed.</li>
         </ul>
         <p className="mt-2">We do not sell your information and we do not show ads.</p>
       </section>
@@ -53,6 +55,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Supabase stores accounts, your study data, profile pictures, and your assistant chats.</li>
           <li>Vercel hosts the website.</li>
+          <li>GitHub Actions runs the scheduled reminder job. Browser push services deliver notifications to subscribed devices.</li>
           <li>Google provides Google sign-in, if you choose it.</li>
         </ul>
       </section>
@@ -69,6 +72,7 @@ export default function PrivacyPage() {
         <h2>Your choices</h2>
         <ul>
           <li>You can change your name and details in Settings.</li>
+          <li>You can turn off push notifications on the Notifications page or in your browser or device settings.</li>
           <li>You can delete your reviewers, tasks, and other items at any time.</li>
           <li>You can delete your whole account in Settings. This permanently removes your data.</li>
         </ul>

@@ -13,6 +13,7 @@ export type Profile = {
   school: string | null
   year_level: string | null
   avatar_url: string | null
+  timezone: string | null
   reminder_settings: ReminderSettings
 }
 

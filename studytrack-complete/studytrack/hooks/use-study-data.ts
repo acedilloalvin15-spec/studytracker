@@ -51,7 +51,7 @@ export function useProfile(userId: string, fallbackData?: Profile) {
       const supabase = createClient()
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, school, year_level, avatar_url, reminder_settings')
+        .select('id, full_name, school, year_level, avatar_url, timezone, reminder_settings')
         .eq('id', userId)
         .single()
       if (error) throw error

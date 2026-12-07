@@ -1,13 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BookOpenCheck, CalendarDays, Check, CheckCheck, GraduationCap, ListChecks } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState, ListSkeleton, PageHeader } from '@/components/app/shared'
 import { useNotifications, type NotificationItem } from '@/hooks/use-notifications'
+import { PushNotificationSettings } from '@/components/notifications/push-notification-settings'
 import { cn } from '@/lib/utils'
 
 type Filter = 'all' | 'unread' | 'read'
@@ -22,6 +23,7 @@ function NotificationIcon({ kind }: { kind: NotificationItem['kind'] }) {
 
 export function NotificationsView() {
   const [filter, setFilter] = useState<Filter>('all')
+  const autoMarked = useRef(false)
   const {
     notifications,
     unreadCount,
@@ -32,6 +34,16 @@ export function NotificationsView() {
   } = useNotifications()
 
   const readCount = notifications.length - unreadCount
+  useEffect(() => {
+    if (isLoading || readError || autoMarked.current) return
+    autoMarked.current = true
+    if (unreadCount > 0) {
+      void markAllAsRead().catch(() => {
+        toast.error('Could not mark notifications as read. Please try again.')
+      })
+    }
+  }, [isLoading, readError, unreadCount, markAllAsRead])
+
   const visible = notifications.filter((item) => filter === 'all' || (filter === 'unread' ? !item.isRead : item.isRead))
   const filters: { value: Filter; label: string; count: number }[] = [
     { value: 'all', label: 'All', count: notifications.length },
@@ -69,7 +81,9 @@ export function NotificationsView() {
         }
       />
 
-      <section className="mt-6 space-y-4">
+      <section className="space-y-4">
+        <PushNotificationSettings />
+
         {readError && (
           <Card className="border-destructive/40 bg-destructive/5">
             <CardContent className="py-4 text-sm text-destructive">
