@@ -1,7 +1,8 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Bell, GraduationCap } from 'lucide-react'
+import { Bell, BookOpenCheck, CalendarDays, GraduationCap, ListChecks } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -12,97 +13,78 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useCurrentUser } from '@/components/app/user-provider'
-import { useExams, useSubjectMap, useTasks } from '@/hooks/use-study-data'
-import { daysUntil, formatDue, getUrgency, urgencyStyles } from '@/lib/dates'
-import { cn } from '@/lib/utils'
+import { useNotifications, type NotificationItem } from '@/hooks/use-notifications'
+
+function NotificationIcon({ kind }: { kind: NotificationItem['kind'] }) {
+  const className = 'mt-0.5 size-4 shrink-0 text-primary'
+  if (kind === 'exam') return <GraduationCap className={className} aria-hidden="true" />
+  if (kind === 'event' || kind === 'class') return <CalendarDays className={className} aria-hidden="true" />
+  if (kind === 'review') return <BookOpenCheck className={className} aria-hidden="true" />
+  return <ListChecks className={className} aria-hidden="true" />
+}
 
 export function NotificationBell() {
   const router = useRouter()
-  const { profile } = useCurrentUser()
-  const { data: tasks } = useTasks()
-  const { data: exams } = useExams()
-  const subjects = useSubjectMap()
-  const prefs = profile.reminder_settings
+  const { notifications, unreadCount, markAsRead } = useNotifications()
 
-  const horizonHours = prefs.three_days ? 72 : prefs.one_day ? 24 : prefs.due_day ? 0 : -1
-  const now = Date.now()
-
-  const taskAlerts = (tasks ?? [])
-    .filter((t) => !t.is_completed)
-    .filter((t) => {
-      const hours = (new Date(t.due_at).getTime() - now) / 36e5
-      if (hours < 0) return true
-      if (horizonHours < 0) return false
-      const sameDay = new Date(t.due_at).toDateString() === new Date().toDateString()
-      return hours <= horizonHours || (prefs.due_day && sameDay)
-    })
-    .slice(0, 8)
-
-  const examAlerts = (exams ?? []).filter((e) => {
-    const d = daysUntil(e.exam_date)
-    return d >= 0 && d <= 3
-  })
-
-  const count = taskAlerts.length + examAlerts.length
+  async function openNotification(item: NotificationItem) {
+    if (!item.isRead) {
+      try {
+        await markAsRead(item.id)
+      } catch {
+        toast.error('Could not mark this notification as read.')
+      }
+    }
+    router.push(item.href)
+  }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications, ${count} item${count === 1 ? '' : 's'}`} />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative"
+            aria-label={`Notifications, ${unreadCount} unread`}
+          />
         }
       >
         <Bell className="size-4.5" aria-hidden="true" />
-        {count > 0 && (
+        {unreadCount > 0 && (
           <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-urgent px-1 text-[10px] leading-4 font-semibold text-white">
-            {count > 9 ? '9+' : count}
+            {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Upcoming & overdue</DropdownMenuLabel>
+          <DropdownMenuLabel>Upcoming &amp; overdue</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        {count === 0 ? (
+        {unreadCount === 0 ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-            You&apos;re all caught up. Nothing due soon.
+            You&apos;re all caught up. Nothing unread.
           </p>
         ) : (
-          <>
-            {examAlerts.map((e) => {
-              const s = subjects.get(e.subject_id)
-              const d = daysUntil(e.exam_date)
-              return (
-                <DropdownMenuItem key={e.id} onClick={() => router.push('/review')} className="items-start gap-3 py-2">
-                  <GraduationCap className="mt-0.5 text-primary" aria-hidden="true" />
-                  <span className="flex flex-col">
-                    <span className="font-medium">{e.title || `${s?.name ?? 'Subject'} exam`}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days`}
-                    </span>
-                  </span>
-                </DropdownMenuItem>
-              )
-            })}
-            {taskAlerts.map((t) => {
-              const u = getUrgency(t.due_at)
-              return (
-                <DropdownMenuItem key={t.id} onClick={() => router.push('/tasks')} className="items-start gap-3 py-2">
-                  <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', urgencyStyles[u].dot)} aria-hidden="true" />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium">{t.title}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t.subject_id && subjects.get(t.subject_id) ? `${subjects.get(t.subject_id)!.name} · ` : ''}
-                      {formatDue(t.due_at)}
-                    </span>
-                  </span>
-                </DropdownMenuItem>
-              )
-            })}
-          </>
+          notifications.filter((item) => !item.isRead).slice(0, 5).map((item) => (
+            <DropdownMenuItem
+              key={item.id}
+              onClick={() => void openNotification(item)}
+              className="items-start gap-3 py-2"
+            >
+              <NotificationIcon kind={item.kind} />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{item.title}</span>
+                <span className="text-xs text-muted-foreground">{item.detail}</span>
+              </span>
+            </DropdownMenuItem>
+          ))
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => router.push('/notifications')} className="justify-center font-medium text-primary">
+          View all notifications
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
