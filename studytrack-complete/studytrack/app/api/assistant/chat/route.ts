@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { answerQuestionDetailed, type ReviewerInput, type TaughtAnswer } from '@/lib/assistant/engine'
+import { answerFromSource, answerQuestionDetailed, isReviewerRequest, type ReviewerInput, type TaughtAnswer } from '@/lib/assistant/engine'
 import type { ChatTurn } from '@/lib/assistant/ai'
 import type { ReviewerContent } from '@/lib/types'
+import { extractTextFromFile } from '@/lib/reviewer-extract'
+import { generateReviewer, ReviewerError } from '@/lib/reviewer-generator'
+import { verifyContent } from '@/lib/reviewer-verify'
 
 export const runtime = 'nodejs'
+export const maxDuration = 60
 
 const MAX_MESSAGE_CHARS = 1000
+const MAX_FILE_BYTES = 4 * 1024 * 1024
+const MAX_EXTRACTED_CHARS = 250_000
+const MAX_REPLY_CHARS = 3900
+const REPLY_TRUNCATION_NOTICE = '\n\n[Some reviewer sections were omitted to fit the chat limit.]'
 const UUID = /^[0-9a-f-]{36}$/i
 
 function fail(message: string, status = 400) {
@@ -20,18 +28,55 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser()
   if (!user) return fail('Please log in first.', 401)
 
-  let body: { message?: unknown; reviewerId?: unknown }
+  let messageValue: unknown
+  let reviewerIdValue: unknown
+  let file: File | null = null
   try {
-    body = await request.json()
+    if (request.headers.get('content-type')?.includes('multipart/form-data')) {
+      const form = await request.formData()
+      messageValue = form.get('message')
+      reviewerIdValue = form.get('reviewerId')
+      const uploaded = form.get('file')
+      if (uploaded instanceof File && uploaded.size > 0) file = uploaded
+    } else {
+      const body: { message?: unknown; reviewerId?: unknown } = await request.json()
+      messageValue = body.message
+      reviewerIdValue = body.reviewerId
+    }
   } catch {
     return fail('Could not read your message. Please try again.')
   }
 
-  const message = typeof body.message === 'string' ? body.message.trim() : ''
-  if (!message) return fail('Please type a question first.')
+  const message = typeof messageValue === 'string' ? messageValue.trim() : ''
+  if (!message && !file) return fail('Please type a question or attach a file first.')
   if (message.length > MAX_MESSAGE_CHARS) return fail(`Please keep your message under ${MAX_MESSAGE_CHARS} characters.`)
 
-  const reviewerId = typeof body.reviewerId === 'string' && UUID.test(body.reviewerId) ? body.reviewerId : null
+  const reviewerId = typeof reviewerIdValue === 'string' && UUID.test(reviewerIdValue) ? reviewerIdValue : null
+  let sourceText = ''
+  let sourceName = ''
+  if (file) {
+    if (file.size > MAX_FILE_BYTES) return fail('That file is too big. Please use a file under 4 MB.')
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+    if (!['pdf', 'docx', 'txt', 'md'].includes(extension)) {
+      return fail('Please attach a PDF, Word (.docx), or text (.txt/.md) file.')
+    }
+    try {
+      sourceText = await extractTextFromFile(new Uint8Array(await file.arrayBuffer()), extension)
+    } catch (error) {
+      console.error('Could not extract assistant attachment text:', error)
+      return fail('I could not read that file. Try another PDF, Word, or text file.')
+    }
+    sourceName = file.name.replace(/[\r\n]/g, ' ').slice(0, 160)
+    if (!sourceText.trim()) {
+      return NextResponse.json(
+        { error: 'No readable text was found. Scanned PDFs and images cannot be read; use a text-based PDF or paste the text.' },
+        { status: 422 },
+      )
+    }
+    if (sourceText.length > MAX_EXTRACTED_CHARS) {
+      return NextResponse.json({ error: 'That file contains too much text to review at once. Please use a shorter file.' }, { status: 422 })
+    }
+  }
 
   // Row Level Security makes sure only this student's reviewers are returned.
   let reviewer: ReviewerInput | null = null
@@ -76,24 +121,74 @@ export async function POST(request: Request) {
     keywords: entry.keywords,
     answer: entry.answer,
   }))
-  const result = await answerQuestionDetailed(message, reviewer, taught, history, personal)
+  let reply: string
+  let answered = true
+  if (file && isReviewerRequest(message)) {
+    try {
+      const made = generateReviewer(sourceText, { questionCount: 5, fallbackTitle: sourceName.replace(/\.[^.]+$/, '') })
+      const verified = verifyContent(made.content, sourceText).content
+      const quizItems = verified.quiz.map((item, index) => {
+        const options = item.options.map((option, optionIndex) => `${String.fromCharCode(65 + optionIndex)}. ${option}`).join('\n')
+        return `${index + 1}. ${item.question}\n${options}\nAnswer: ${String.fromCharCode(65 + item.answer_index)}. ${item.options[item.answer_index]}${item.explanation ? `\n${item.explanation}` : ''}`
+      })
+      const prefix = `Reviewer: ${made.title}\nSource: ${sourceName} (answers checked against the extracted file text)`
+      const sections: Array<{ heading: string; items: string[] }> = [
+        { heading: 'Summary', items: verified.summary ? [verified.summary] : [] },
+        { heading: 'Key terms', items: verified.key_terms.map((term) => `- ${term.term}: ${term.definition}`) },
+        { heading: 'Flashcards', items: verified.flashcards.map((card) => `Q: ${card.question}\nA: ${card.answer}`) },
+        { heading: 'Practice quiz', items: quizItems },
+      ]
+      reply = prefix
+      let omitted = false
+      for (const section of sections) {
+        let headingAdded = false
+        for (const item of section.items) {
+          const next = `${reply}${headingAdded ? '\n\n' : '\n\n'}${headingAdded ? '' : `${section.heading}\n`}${item}`
+          if (next.length + REPLY_TRUNCATION_NOTICE.length > MAX_REPLY_CHARS) {
+            omitted = true
+            break
+          }
+          reply = next
+          headingAdded = true
+        }
+        if (section.items.length && !headingAdded) omitted = true
+      }
+      if (omitted) reply += REPLY_TRUNCATION_NOTICE
+      if (!verified.summary && !verified.key_terms.length && !verified.flashcards.length && !verified.quiz.length) {
+        reply = `I read "${sourceName}", but couldn't verify enough key points to make a reliable reviewer. Try a clearer, text-based file or paste the relevant notes.`
+      }
+    } catch (error) {
+      if (!(error instanceof ReviewerError)) console.error('Could not generate an assistant reviewer:', error)
+      return NextResponse.json(
+        { error: 'There is not enough readable material to make a reliable reviewer. Try a longer text-based file.' },
+        { status: 422 },
+      )
+    }
+  } else if (file) {
+    reply = answerFromSource(message, sourceText, sourceName)
+  } else {
+    const result = await answerQuestionDetailed(message, reviewer, taught, history, personal)
+    reply = result.reply
+    answered = result.answered
+  }
 
-  if (!result.answered && !reviewer) {
+  if (!answered && !reviewer) {
     const { error: unansweredError } = await supabase
       .from('assistant_unanswered')
       .insert({ question: message.slice(0, 200) })
     if (unansweredError) console.error('Could not record unanswered assistant question:', unansweredError.message)
   }
 
+  const savedUserMessage = file ? `${message}\n[Attached file: ${sourceName}]`.trim() : message
   const { data: saved, error } = await supabase
     .from('assistant_messages')
     .insert([
-      { user_id: user.id, role: 'user', content: message, reviewer_id: reviewerId },
-      { user_id: user.id, role: 'assistant', content: result.reply.slice(0, 4000), reviewer_id: reviewerId },
+      { user_id: user.id, role: 'user', content: savedUserMessage.slice(0, 4000), reviewer_id: reviewerId },
+      { user_id: user.id, role: 'assistant', content: reply.slice(0, 4000), reviewer_id: reviewerId },
     ])
     .select('id, role, content, feedback, created_at')
 
-  if (error || !saved) return NextResponse.json({ reply: { role: 'assistant', content: result.reply } })
+  if (error || !saved) return NextResponse.json({ reply: { role: 'assistant', content: reply } })
 
   return NextResponse.json({ reply: saved.find((m) => m.role === 'assistant') })
 }
