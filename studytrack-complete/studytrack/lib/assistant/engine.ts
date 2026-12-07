@@ -40,7 +40,7 @@ const SAFE_REFUSAL =
 
 const GREETING = /^(hi|hello|hey|good (morning|afternoon|evening)|kumusta)\b/i
 const APP_QUESTION =
-  /\b(how (do|can|to)|where|can i|why (won'?t|isn'?t|doesn'?t|can'?t)|not (working|showing)|button|settings?|page|reminder|notification|upload|account|password reset|log ?in|sign ?in|calendar|schedule|task|subject|reviewer)\b/i
+  /\b(how (do|can|to)|where|can i|why (won'?t|isn'?t|doesn'?t|can'?t)|not (working|showing)|button|settings?|page|reminder|notification|upload|account|password reset|log ?in|sign ?in|calendar)\b/i
 
 const TIPS = [
   'Study in short blocks of 25 to 45 minutes, then take a 5 minute break.',
