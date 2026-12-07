@@ -40,8 +40,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   active && 'bg-sidebar-primary/10 text-sidebar-primary hover:bg-sidebar-primary/15 hover:text-sidebar-primary',
                 )}
               >
-                <Icon className="size-4.5" aria-hidden="true" />
-                {label}
+                <span className="relative">
+                  <Icon className="size-4.5" aria-hidden="true" />
+                  {href === '/assistant' && (
+                    <span className="absolute -top-2 -right-7 rounded-full bg-amber-300 px-1 py-0.5 text-[8px] leading-none font-bold text-amber-950">
+                      BETA
+                    </span>
+                  )}
+                </span>
+                <span>{label}</span>
               </Link>
             )
           })}
@@ -99,10 +106,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Floating assistant button, like the one in Messenger. Phones only. */}
       <Link
         href="/assistant"
-        aria-label="Study Buddie"
+        aria-label="Study Buddie (beta)"
         className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-40 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-blue-500 text-white shadow-[0_8px_24px_rgb(124_58_237/0.45)] transition-transform hover:scale-105 active:scale-95 md:hidden"
       >
         <Sparkles className="size-6" aria-hidden="true" />
+        <span className="absolute -right-1 -bottom-1 rounded-full border-2 border-background bg-amber-300 px-1.5 py-0.5 text-[8px] leading-none font-bold text-amber-950">
+          BETA
+        </span>
       </Link>
     </div>
   )

@@ -157,7 +157,9 @@ export function AssistantView({
         </Link>
         <div className="flex items-center gap-1.5 font-semibold">
           Study Buddie
-          <span className="flex size-5 items-center justify-center rounded-full bg-blue-500 text-[10px] text-white" aria-hidden="true">✓</span>
+          <span className="rounded-full bg-amber-300 px-1.5 py-0.5 text-[9px] leading-none font-bold text-amber-950">
+            BETA
+          </span>
         </div>
         <button
           type="button"
