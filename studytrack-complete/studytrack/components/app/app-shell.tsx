@@ -15,6 +15,9 @@ function isActive(pathname: string, href: string) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const currentPage = pathname === '/notifications'
+    ? 'Notifications'
+    : NAV_ITEMS.find(({ href }) => isActive(pathname, href))?.label ?? 'Focus Cadence'
   const mobileItems = NAV_ITEMS.filter((i) => MOBILE_NAV.includes(i.href))
   const activeIndex = mobileItems.findIndex((i) => isActive(pathname, i.href))
 
@@ -59,8 +62,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/85 px-4 backdrop-blur md:h-16 md:justify-end md:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/85 px-4 backdrop-blur md:h-16 md:justify-between md:px-8">
           <Logo href="/dashboard" className="md:hidden" />
+          <h1 className="hidden min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:block">
+            {currentPage}
+          </h1>
           <div className="flex items-center gap-1">
             <NotificationBell />
             <UserMenu />
