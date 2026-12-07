@@ -1,10 +1,9 @@
-// Study Buddie's brain. In order, answers come from:
+// Study Buddie's built-in answer engine. In order, answers come from:
 // 1) safety rules, 2) a calculator, 3) Focus Cadence how-to guides, 4) the reviewer the student chose,
-// 5) owner-taught answers, 6) the optional AI model with web search, 7) built-in school facts,
-// 8) free web lookups: Wikipedia search first, then DuckDuckGo's Instant Answer API.
+// 5) owner-taught answers, 6) built-in school facts, 7) free web lookups.
 import { findHelpArticle, findHelpArticles, scoreKeywords, type HelpArticle } from '@/lib/assistant/knowledge'
 import { FACTS } from '@/lib/assistant/facts'
-import { askAssistant, assistantConfigured, buildSystemPrompt, type ChatTurn } from '@/lib/assistant/ai'
+import type { ChatTurn } from '@/lib/assistant/ai'
 import type { ReviewerContent } from '@/lib/types'
 
 export type ReviewerInput = { title: string; content: ReviewerContent }
@@ -412,12 +411,6 @@ function appAnswer(articles: HelpArticle[], actionRequest = false): string | nul
   return `${intro}${article.title}\n\n${body}`
 }
 
-function reviewerContext(reviewer: ReviewerInput): string {
-  const { title, content } = reviewer
-  const terms = (content.key_terms ?? []).map((t) => `- ${t.term}: ${t.definition}`).join('\n')
-  return `Title: ${title}\n\nSummary:\n${content.summary ?? ''}\n\nKey terms:\n${terms}`.slice(0, 6000)
-}
-
 const THANKS = /^(thanks|thank you|thank u|salamat|ty)\b/i
 const BYE = /^(bye|goodbye|see you|paalam)\b/i
 const PRACTICE_REQUEST =
@@ -552,30 +545,6 @@ export async function answerQuestionDetailed(
       reply: 'I could not find a matching Focus Cadence help topic. Try naming the page or feature, for example "How do I add a task?" or "How do I make a reviewer?"',
       answered: false,
       source: 'unknown-app',
-    }
-  }
-
-  // Optional: a real AI model, only when the owner has set ANTHROPIC_API_KEY.
-  if (assistantConfigured()) {
-    try {
-      const personalKnowledge = personalTeachings
-        .map((entry) => ({ entry, score: scoreKeywords(text, entry.keywords) }))
-        .filter((match) => match.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 5)
-        .map(({ entry }) => `Keywords: ${entry.keywords.join(', ')}\nAnswer: ${entry.answer}`)
-        .join('\n\n')
-        .slice(0, 10000)
-      const system = buildSystemPrompt(
-        findHelpArticles(text, 3),
-        reviewer ? reviewerContext(reviewer) : undefined,
-        personalKnowledge || undefined,
-      )
-      const recentTurns = history.slice(-10).filter((turn) => turn.content.trim())
-      const reply = await askAssistant(system, [...recentTurns, { role: 'user', content: text }])
-      return done(reply, 'ai')
-    } catch (error) {
-      console.error('AI assistant request failed; using built-in fallback:', error)
     }
   }
 
