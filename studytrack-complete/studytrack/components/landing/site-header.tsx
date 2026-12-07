@@ -12,23 +12,14 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <a href="#features" className="hover:text-foreground">Features</a>
           <a href="#how-it-works" className="hover:text-foreground">How it works</a>
         </nav>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {signedIn ? (
-            <Link
-              href="/dashboard"
-              className={cn(buttonVariants({ size: 'lg' }), 'h-9 px-3 text-sm sm:h-11 sm:px-4 sm:text-base')}
-            >
-              Open dashboard
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className={cn(buttonVariants({ variant: 'ghost', size: 'lg' }), 'hidden px-3 sm:inline-flex')}
-            >
-              Log in
-            </Link>
-          )}
-        </div>
+        {signedIn && (
+          <Link
+            href="/dashboard"
+            className={cn(buttonVariants({ size: 'lg' }), 'h-9 px-3 text-sm sm:h-11 sm:px-4 sm:text-base')}
+          >
+            Open dashboard
+          </Link>
+        )}
       </div>
     </header>
   )
