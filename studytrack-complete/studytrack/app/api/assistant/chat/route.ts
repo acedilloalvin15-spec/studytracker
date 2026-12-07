@@ -40,8 +40,18 @@ export async function POST(request: Request) {
     if (data) reviewer = { title: data.title as string, content: data.content as ReviewerContent }
   }
 
-  const [{ data: knowledge, error: knowledgeError }, { data: recentMessages, error: historyError }] = await Promise.all([
+  const [
+    { data: knowledge, error: knowledgeError },
+    { data: personalTeachings, error: teachingsError },
+    { data: recentMessages, error: historyError },
+  ] = await Promise.all([
     supabase.from('assistant_knowledge').select('keywords, answer'),
+    supabase
+      .from('assistant_teachings')
+      .select('keywords, answer')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(50),
     supabase
       .from('assistant_messages')
       .select('role, content')
@@ -50,6 +60,7 @@ export async function POST(request: Request) {
       .limit(10),
   ])
   if (knowledgeError) console.error('Could not load assistant knowledge:', knowledgeError.message)
+  if (teachingsError) console.error('Could not load personal assistant teachings:', teachingsError.message)
   if (historyError) console.error('Could not load assistant conversation history:', historyError.message)
 
   const taught: TaughtAnswer[] = (knowledge ?? []).map((entry) => ({
@@ -61,7 +72,11 @@ export async function POST(request: Request) {
     .flatMap((entry) =>
       entry.role === 'user' || entry.role === 'assistant' ? [{ role: entry.role, content: entry.content }] : [],
     )
-  const result = await answerQuestionDetailed(message, reviewer, taught, history)
+  const personal: TaughtAnswer[] = (personalTeachings ?? []).map((entry) => ({
+    keywords: entry.keywords,
+    answer: entry.answer,
+  }))
+  const result = await answerQuestionDetailed(message, reviewer, taught, history, personal)
 
   if (!result.answered && !reviewer) {
     const { error: unansweredError } = await supabase

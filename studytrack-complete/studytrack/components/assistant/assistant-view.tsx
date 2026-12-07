@@ -2,8 +2,11 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUp, Check, Copy, GraduationCap, Lightbulb, ListChecks, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowUp, Brain, Check, Copy, GraduationCap, Lightbulb, ListChecks, Loader2, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
 export type AssistantMessage = {
@@ -14,6 +17,7 @@ export type AssistantMessage = {
 }
 
 type ReviewerOption = { id: string; title: string }
+type PersonalTeaching = { id: string; keywords: string[]; answer: string }
 
 const CARDS = [
   { text: 'Explain photosynthesis in simple words', className: 'from-violet-500 to-fuchsia-500' },
@@ -37,6 +41,154 @@ function Typing() {
   )
 }
 
+function TeachingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [teachings, setTeachings] = useState<PersonalTeaching[]>([])
+  const [keywords, setKeywords] = useState('')
+  const [answer, setAnswer] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    setLoading(true)
+    void fetch('/api/assistant/teachings')
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.error ?? 'Could not load your saved teachings.')
+        if (active) setTeachings(data.teachings ?? [])
+      })
+      .catch((error: unknown) => {
+        if (active) toast.error(error instanceof Error ? error.message : 'Could not load your saved teachings.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [open])
+
+  async function saveTeaching(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const terms = [...new Set(keywords.split(/[,\n]/).map((term) => term.trim().toLowerCase()).filter(Boolean))]
+    if (!terms.length || terms.length > 12 || terms.some((term) => term.length < 2 || term.length > 80)) {
+      toast.error('Enter 1–12 keywords or phrases, each 2–80 characters.')
+      return
+    }
+    if (!answer.trim() || answer.trim().length > 2000) {
+      toast.error('Enter an answer under 2,000 characters.')
+      return
+    }
+
+    setSaving(true)
+    try {
+      const res = await fetch('/api/assistant/teachings', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ keywords: terms, answer: answer.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? 'Could not save this teaching.')
+      setTeachings((current) => [data.teaching, ...current].slice(0, 50))
+      setKeywords('')
+      setAnswer('')
+      toast.success('Saved. Study Buddie will use this for related questions.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save this teaching.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeTeaching(id: string) {
+    try {
+      const res = await fetch('/api/assistant/teachings', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? 'Could not remove this teaching.')
+      setTeachings((current) => current.filter((teaching) => teaching.id !== id))
+      toast.success('Teaching removed.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not remove this teaching.')
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Teach Study Buddie</DialogTitle>
+          <DialogDescription>
+            Save keywords and an accurate answer. Examples are private to your account and personalize replies, but do not retrain the underlying AI model.
+          </DialogDescription>
+        </DialogHeader>
+        <form className="flex flex-col gap-3" onSubmit={(event) => void saveTeaching(event)}>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Keywords or phrases <span className="text-xs font-normal text-muted-foreground">Separate up to 12 with commas</span>
+            <Input
+              value={keywords}
+              onChange={(event) => setKeywords(event.target.value)}
+              placeholder="e.g. photosynthesis, chlorophyll"
+              maxLength={1000}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Answer
+            <Textarea
+              value={answer}
+              onChange={(event) => setAnswer(event.target.value)}
+              placeholder="Write the explanation you want Study Buddie to use."
+              maxLength={2000}
+              rows={4}
+              required
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          >
+            {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Brain className="size-4" aria-hidden="true" />}
+            Save teaching
+          </button>
+        </form>
+        <section aria-label="Saved teachings" className="flex flex-col gap-2 border-t pt-4">
+          <h3 className="text-sm font-semibold">Your saved teachings</h3>
+          {loading ? (
+            <p className="text-sm text-muted-foreground">Loading saved teachings…</p>
+          ) : teachings.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No teachings yet. Add keywords and an answer above to personalize Study Buddie.</p>
+          ) : (
+            <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
+              {teachings.map((teaching) => (
+                <li key={teaching.id} className="flex items-start gap-3 rounded-xl border p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-muted-foreground">{teaching.keywords.join(' · ')}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm">{teaching.answer}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Remove teaching for ${teaching.keywords[0]}`}
+                    onClick={() => void removeTeaching(teaching.id)}
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive"
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export function AssistantView({
   initialMessages,
   reviewers,
@@ -49,6 +201,7 @@ export function AssistantView({
   const [reviewerId, setReviewerId] = useState('')
   const [sending, setSending] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [teachingsOpen, setTeachingsOpen] = useState(false)
   const scrollRef = useRef<HTMLElement>(null)
 
   // The chat is a full-screen overlay: freeze the page behind it so the screen cannot be dragged
@@ -161,15 +314,26 @@ export function AssistantView({
             BETA
           </span>
         </div>
-        <button
-          type="button"
-          onClick={clearChat}
-          aria-label="Clear chat"
-          disabled={messages.length === 0}
-          className="flex size-10 items-center justify-center rounded-full hover:bg-muted disabled:opacity-40"
-        >
-          <Trash2 className="size-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setTeachingsOpen(true)}
+            aria-label="Teach Study Buddie"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-full px-2 text-sm hover:bg-muted"
+          >
+            <Brain className="size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Teach</span>
+          </button>
+          <button
+            type="button"
+            onClick={clearChat}
+            aria-label="Clear chat"
+            disabled={messages.length === 0}
+            className="flex size-10 items-center justify-center rounded-full hover:bg-muted disabled:opacity-40"
+          >
+            <Trash2 className="size-5" />
+          </button>
+        </div>
       </header>
 
       <main ref={scrollRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4">
@@ -319,6 +483,7 @@ export function AssistantView({
           </p>
         </div>
       </footer>
+      <TeachingsDialog open={teachingsOpen} onOpenChange={setTeachingsOpen} />
     </div>
   )
 }
