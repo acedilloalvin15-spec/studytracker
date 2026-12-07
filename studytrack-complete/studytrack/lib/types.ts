@@ -60,6 +60,17 @@ export type ReviewSession = {
   is_done: boolean
 }
 
+export type CalendarEvent = {
+  id: string
+  subject_id: string | null
+  title: string
+  description: string | null
+  event_date: string
+  start_time: string | null
+  end_time: string | null
+  created_at: string
+}
+
 export type ReviewerContent = {
   engine?: 'rules' | 'ashna' // 'ashna' only appears on older reviewers saved before the AI was removed
   summary: string

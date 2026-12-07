@@ -113,7 +113,7 @@ export function SubjectsView() {
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
         title={`Delete ${deleting?.name ?? 'subject'}?`}
-        description="Its classes, exams, and review sessions will be deleted too. Tasks stay, but lose their subject."
+        description="Its classes, exams, and review sessions will be deleted too. Tasks and calendar events stay, but lose their subject."
         onConfirm={confirmDelete}
       />
     </>

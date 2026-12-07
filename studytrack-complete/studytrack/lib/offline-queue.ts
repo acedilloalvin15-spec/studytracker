@@ -9,7 +9,7 @@ import '@/lib/storage-migration'
 // Changes made without internet wait here (in the phone's storage) and are sent when the connection returns.
 export const QUEUE_KEY = 'focuscadence-offline-queue'
 const QUEUE_EVENT = 'focuscadence:queue'
-export const QUEUEABLE_TABLES = ['tasks', 'subjects', 'classes', 'exams', 'review_sessions', 'reviewers']
+export const QUEUEABLE_TABLES = ['tasks', 'subjects', 'classes', 'exams', 'review_sessions', 'reviewers', 'calendar_events']
 
 export function readQueue(): QueuedOp[] {
   try {
@@ -157,7 +157,7 @@ export async function flushQueue() {
 
 /* ---------- helpers the screens call ---------- */
 
-export type TableName = 'subjects' | 'tasks' | 'classes' | 'exams' | 'review_sessions'
+export type TableName = 'subjects' | 'tasks' | 'classes' | 'exams' | 'review_sessions' | 'calendar_events'
 /** synced = saved online, queued = saved on this device and sent later, failed = refused. */
 export type WriteResult = 'synced' | 'queued' | 'failed'
 

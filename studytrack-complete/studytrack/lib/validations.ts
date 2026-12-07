@@ -67,6 +67,24 @@ export const examSchema = z.object({
   title: z.string().trim().max(80).optional(),
 })
 
+export const calendarEventSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Give your event a title').max(120),
+    subject_id: z.string().optional(),
+    event_date: z.string().min(1, 'Pick a date'),
+    start_time: z.string().optional(),
+    end_time: z.string().optional(),
+    description: z.string().trim().max(1000).optional(),
+  })
+  .refine((event) => Boolean(event.start_time) === Boolean(event.end_time), {
+    message: 'Enter both a start and end time',
+    path: ['end_time'],
+  })
+  .refine((event) => !event.start_time || !event.end_time || event.end_time > event.start_time, {
+    message: 'End time must be after start time',
+    path: ['end_time'],
+  })
+
 export const profileSchema = z.object({
   full_name: z.string().trim().min(2, 'Enter your name').max(80),
   school: z.string().trim().max(120).optional(),
@@ -81,4 +99,5 @@ export type SubjectValues = z.infer<typeof subjectSchema>
 export type TaskValues = z.infer<typeof taskSchema>
 export type ClassValues = z.infer<typeof classSchema>
 export type ExamValues = z.infer<typeof examSchema>
+export type CalendarEventValues = z.infer<typeof calendarEventSchema>
 export type ProfileValues = z.infer<typeof profileSchema>
