@@ -136,6 +136,14 @@
   }
 }
 
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 /* ---------- Splash screen (animated Focus Cadence logo) ---------- */
 .st-splash {
   position: fixed;
