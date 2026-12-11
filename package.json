@@ -2,14 +2,11 @@
   "name": "studytracker",
   "version": "0.1.0",
   "private": true,
-  "workspaces": [
-    "studytrack-complete/studytrack"
-  ],
   "scripts": {
-    "dev": "npm run dev --workspace studytrack-complete/studytrack",
-    "build": "npm run build --workspace studytrack-complete/studytrack",
-    "start": "npm run start --workspace studytrack-complete/studytrack",
-    "lint": "npm run lint --workspace studytrack-complete/studytrack"
+    "dev": "npm --prefix studytrack-complete/studytrack run dev",
+    "build": "npm --prefix studytrack-complete/studytrack run build",
+    "start": "npm --prefix studytrack-complete/studytrack run start",
+    "lint": "npm --prefix studytrack-complete/studytrack run lint"
   },
   "engines": {
     "node": ">=20"
