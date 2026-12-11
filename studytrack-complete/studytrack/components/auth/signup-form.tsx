@@ -89,6 +89,13 @@ export function SignupForm() {
       return
     }
     if (data.session) {
+      // Create the profile row now so Settings can always update it later.
+      try {
+        const userId = data.user?.id
+        if (userId) await supabase.from('profiles').upsert({ id: userId, full_name: values.fullName })
+      } catch {
+        // Best effort: the profile row is also created on the first Settings save.
+      }
       toast.success('Account created!')
       router.replace('/dashboard')
       router.refresh()
