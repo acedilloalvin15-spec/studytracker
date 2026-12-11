@@ -4,6 +4,33 @@ Focus Cadence is a free study-planning web app that helps students organize thei
 
 Built with **Next.js**, **Tailwind CSS**, **shadcn/ui**, and **Supabase** for authentication and data storage.
 
+## Repository structure
+
+The application lives in `studytrack-complete/studytrack/`:
+
+| Path | What it holds |
+| --- | --- |
+| `app/` | Next.js App Router pages and API routes |
+| `components/` | React components (shadcn/ui components in `components/ui/`) |
+| `lib/` | Core logic: reviewer generator, offline queue, Supabase clients |
+| `hooks/` | Shared React hooks |
+| `supabase/` | SQL schema and Row Level Security policies for the Supabase SQL editor |
+| `public/` | Static assets, service worker, and the Android APK download |
+
+The root `package.json` is an npm workspace, so the usual commands work from the repository root.
+
+## Getting started
+
+1. Install Node.js 20 or newer.
+2. Run `npm install` at the repository root (this installs the app workspace).
+3. Copy `studytrack-complete/studytrack/.env.example` to `studytrack-complete/studytrack/.env.local` and fill in your Supabase project URL and anon key.
+4. Run the SQL files in `studytrack-complete/studytrack/supabase/` in your Supabase project (start with `schema.sql`).
+5. Run `npm run dev` and open http://localhost:3000.
+
+Other commands: `npm run build`, `npm run start`, and `npm run lint` (TypeScript check). Pull requests are checked by the CI workflow in `.github/workflows/ci.yml`.
+
+**Deployment note:** when deploying to Vercel, set the project's Root Directory to `studytrack-complete/studytrack` so the app's `vercel.json` and Next.js config are used.
+
 ## Features and Functions
 
 ### 1. User Accounts and Authentication
