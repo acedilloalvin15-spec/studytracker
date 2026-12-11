@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { mutate } from 'swr'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -245,6 +246,8 @@ function DangerCard() {
     }
     await createClient().auth.signOut()
     await clearOfflineData()
+    // Drop everything the account had in memory before leaving the app.
+    await mutate(() => true, undefined, { revalidate: false })
     toast.success('Your account was deleted.')
     router.replace('/')
     router.refresh()
