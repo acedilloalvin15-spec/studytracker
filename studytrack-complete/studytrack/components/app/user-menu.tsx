@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { mutate } from 'swr'
 import { BookMarked, Download, FileText, LogOut, Settings, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -34,6 +35,9 @@ export function UserMenu() {
     const supabase = createClient()
     await supabase.auth.signOut()
     await clearOfflineData()
+    // Drop everything this account had in memory, so the next account on this
+    // device starts from a clean slate (the on-device copy is already gone).
+    await mutate(() => true, undefined, { revalidate: false })
     toast.success('Signed out. See you soon!')
     router.replace('/login')
     router.refresh()

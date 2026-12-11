@@ -20,15 +20,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .eq('id', user.id)
     .maybeSingle()
 
-  const profile: Profile = data ?? {
-    id: user.id,
-    full_name: (user.user_metadata?.full_name as string | undefined) ?? null,
-    school: null,
-    year_level: null,
-    avatar_url: null,
-    timezone: null,
-    reminder_settings: DEFAULT_REMINDERS,
-  }
+  // An existing row can still have a null reminder_settings (older accounts),
+  // and every screen assumes it is an object. Normalize it here once.
+  const profile: Profile = data
+    ? { ...data, reminder_settings: data.reminder_settings ?? DEFAULT_REMINDERS }
+    : {
+        id: user.id,
+        full_name: (user.user_metadata?.full_name as string | undefined) ?? null,
+        school: null,
+        year_level: null,
+        avatar_url: null,
+        timezone: null,
+        reminder_settings: DEFAULT_REMINDERS,
+      }
 
   return (
     <UserProvider value={{ userId: user.id, email: user.email ?? '', initialProfile: profile }}>
