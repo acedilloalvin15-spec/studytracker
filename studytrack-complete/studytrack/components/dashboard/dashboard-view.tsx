@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { format, isThisWeek as dfIsThisWeek, parseISO } from 'date-fns'
 import {
   AlarmClock,
@@ -33,8 +33,8 @@ import { cn } from '@/lib/utils'
 const panel = 'rounded-3xl border-0 bg-white/80 shadow-sm ring-0 dark:bg-card/80'
 const softRow = 'rounded-2xl bg-muted/50'
 
-function greeting() {
-  const h = new Date().getHours()
+function greeting(date: Date) {
+  const h = date.getHours()
   if (h < 12) return 'Good morning'
   if (h < 18) return 'Good afternoon'
   return 'Good evening'
@@ -63,6 +63,13 @@ export function DashboardView() {
   const { data: exams } = useExams()
   const subjects = useSubjectMap()
   const [addOpen, setAddOpen] = useState(false)
+  // Set on the client only: the server runs in UTC, so greeting and date rendered
+  // on the server often disagree with the student's timezone and would cause a
+  // hydration mismatch that re-renders the whole dashboard right after load.
+  const [now, setNow] = useState<Date | null>(null)
+  useEffect(() => {
+    setNow(new Date())
+  }, [])
 
   const open = (tasks ?? []).filter((t) => !t.is_completed)
   const dueToday = open.filter((t) => isDueToday(t.due_at) && !isOverdue(t.due_at)).length
@@ -95,8 +102,8 @@ export function DashboardView() {
   return (
     <>
       <HeaderContent
-        title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-        description={format(new Date(), 'EEEE, MMMM d')}
+        title={now ? `${greeting(now)}${firstName ? `, ${firstName}` : ''}` : 'Welcome'}
+        description={now ? format(now, 'EEEE, MMMM d') : undefined}
         actions={
           <Button variant="dark" size="lg" onClick={() => setAddOpen(true)}>
             <Plus aria-hidden="true" /> Add task
