@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { initials, useCurrentUser } from '@/components/app/user-provider'
 import { squareAvatar } from '@/lib/image'
+import { saveProfilePatch } from '@/lib/profile'
 import { createClient } from '@/lib/supabase/client'
 
 export function AvatarEditor() {
@@ -16,8 +17,9 @@ export function AvatarEditor() {
   const path = `${userId}/avatar.jpg`
 
   async function save(url: string | null) {
-    const { error } = await createClient().from('profiles').upsert({ id: userId, avatar_url: url })
-    if (error) throw error
+    // Creates the profile row if it does not exist yet, and shows the real error when it fails.
+    const result = await saveProfilePatch(userId, { avatar_url: url })
+    if (!result.ok) throw new Error(result.error)
     await mutateProfile({ ...profile, avatar_url: url }, { revalidate: false })
   }
 
@@ -42,8 +44,9 @@ export function AvatarEditor() {
       const { data } = supabase.storage.from('avatars').getPublicUrl(path)
       await save(`${data.publicUrl}?v=${Date.now()}`)
       toast.success('Profile picture updated')
-    } catch {
-      toast.error('Could not change your picture. Did you run supabase/avatars.sql in Supabase?')
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : ''
+      toast.error(`Could not change your picture${detail}. If the problem continues, run supabase/avatars.sql in Supabase.`)
     } finally {
       setBusy(false)
       if (inputRef.current) inputRef.current.value = ''
@@ -60,8 +63,9 @@ export function AvatarEditor() {
       await createClient().storage.from('avatars').remove([path])
       await save(null)
       toast.success('Profile picture removed')
-    } catch {
-      toast.error('Could not remove your picture.')
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : ''
+      toast.error(`Could not remove your picture${detail}.`)
     } finally {
       setBusy(false)
     }

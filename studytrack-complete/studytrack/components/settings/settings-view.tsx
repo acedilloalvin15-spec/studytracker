@@ -20,6 +20,7 @@ import { AvatarEditor } from '@/components/settings/avatar-editor'
 import { InstallCard } from '@/components/pwa/install-card'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyAuthError } from '@/lib/auth'
+import { saveProfilePatch } from '@/lib/profile'
 import { clearOfflineData } from '@/lib/offline'
 import { passwordSchema, profileSchema, type ProfileValues } from '@/lib/validations'
 import type { ReminderSettings } from '@/lib/types'
@@ -70,17 +71,17 @@ function ProfileCard() {
 
   async function onSubmit(values: ProfileValues) {
     const payload = {
-      id: userId,
       full_name: values.full_name,
       school: values.school?.trim() || null,
       year_level: values.year_level?.trim() || null,
     }
-    const { error } = await createClient().from('profiles').upsert(payload)
-    if (error) {
-      toast.error('Could not save your profile.')
+    // Creates the profile row if it does not exist yet, and shows the real error when it fails.
+    const result = await saveProfilePatch(userId, payload)
+    if (!result.ok) {
+      toast.error(`Could not save your profile. ${result.error}`)
       return
     }
-    await mutateProfile({ ...profile, ...payload }, { revalidate: false })
+    await mutateProfile({ ...profile, id: userId, ...payload }, { revalidate: false })
     reset(values)
     toast.success('Profile saved')
   }
@@ -123,11 +124,11 @@ function ReminderCard() {
     const next = { ...profile.reminder_settings, [key]: value }
     setSaving(key)
     await mutateProfile({ ...profile, reminder_settings: next }, { revalidate: false })
-    const { error } = await createClient().from('profiles').upsert({ id: userId, reminder_settings: next })
+    const result = await saveProfilePatch(userId, { reminder_settings: next })
     setSaving(null)
-    if (error) {
+    if (!result.ok) {
       await mutateProfile({ ...profile }, { revalidate: false })
-      toast.error('Could not save that change.')
+      toast.error(`Could not save that change. ${result.error}`)
       return
     }
     toast.success('Reminder preference saved')
