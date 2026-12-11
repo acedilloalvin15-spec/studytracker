@@ -4,6 +4,21 @@ Focus Cadence is a free study-planning web app that helps students organize thei
 
 Built with **Next.js**, **Tailwind CSS**, **shadcn/ui**, and **Supabase** for authentication and data storage.
 
+## Repository structure
+
+The application source code lives in [`studytrack-complete/studytrack`](./studytrack-complete/studytrack). The repository root only holds this README and the GitHub Actions workflows.
+
+To work on the app:
+
+```bash
+cd studytrack-complete/studytrack
+cp .env.example .env.local   # fill in your own Supabase values
+npm install
+npm run dev
+```
+
+CI (see `.github/workflows/ci.yml`) typechecks and builds the app on every pull request and every push to `main`.
+
 ## Features and Functions
 
 ### 1. User Accounts and Authentication
