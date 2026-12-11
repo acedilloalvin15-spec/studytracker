@@ -14,6 +14,8 @@ import type {
   Task,
 } from '@/lib/types'
 
+const DEFAULT_REMINDERS = { three_days: true, one_day: true, due_day: true, email: false }
+
 function fetchTable<T>(table: string, order: string, ascending = true): Promise<T[]> {
   return fetchTableRows<T>(table, order, ascending)
 }
@@ -27,7 +29,7 @@ export function useTasks() {
 }
 
 export function useClasses() {
-  return useSWR<ClassSession[]>('classes', () => fetchTable<ClassSession>('classes', 'start_time'))
+  return useSWR<ClassSession[]>('classes', () => fetchTable<ClassSession[]>('classes', 'start_time') as Promise<ClassSession[]>)
 }
 
 export function useExams() {
@@ -49,13 +51,20 @@ export function useProfile(userId: string, fallbackData?: Profile) {
     ['profile', userId],
     async () => {
       const supabase = createClient()
+      // maybeSingle (not single): an account can exist before its profile row does,
+      // and that must not put the profile into an error state.
       const { data, error } = await supabase
         .from('profiles')
         .select('id, full_name, school, year_level, avatar_url, timezone, reminder_settings')
         .eq('id', userId)
-        .single()
+        .maybeSingle()
       if (error) throw error
-      return data as Profile
+      if (!data) return fallbackData as Profile
+      return {
+        ...(fallbackData ?? { school: null, year_level: null, avatar_url: null, timezone: null }),
+        ...data,
+        reminder_settings: data.reminder_settings ?? fallbackData?.reminder_settings ?? DEFAULT_REMINDERS,
+      } as Profile
     },
     { fallbackData },
   )
