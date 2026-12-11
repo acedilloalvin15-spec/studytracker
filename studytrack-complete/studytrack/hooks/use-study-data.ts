@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import useSWR from 'swr'
 import { createClient } from '@/lib/supabase/client'
 import { fetchTableRows } from '@/lib/offline-data'
@@ -72,7 +73,9 @@ export function useProfile(userId: string, fallbackData?: Profile) {
 
 export function useSubjectMap() {
   const { data } = useSubjects()
-  return new Map((data ?? []).map((s) => [s.id, s]))
+  // Memoized so callers get a stable Map between renders. A fresh Map on every
+  // render would re-run every useMemo that lists it as a dependency.
+  return useMemo(() => new Map((data ?? []).map((s) => [s.id, s])), [data])
 }
 
 export function useReviewers() {

@@ -161,6 +161,15 @@ export type TableName = 'subjects' | 'tasks' | 'classes' | 'exams' | 'review_ses
 /** synced = saved online, queued = saved on this device and sent later, failed = refused. */
 export type WriteResult = 'synced' | 'queued' | 'failed'
 
+// Tables to refresh after a write. Deleting a subject or an exam also changes the
+// lists that depend on it; anything else only touches its own table, so one
+// refresh instead of seven keeps saving fast on slow connections.
+function affectedTables(table: TableName): string[] {
+  if (table === 'subjects') return QUEUEABLE_TABLES
+  if (table === 'exams') return ['exams', 'review_sessions']
+  return [table]
+}
+
 async function write(
   table: TableName,
   run: (t: ReturnType<SupabaseClient['from']>) => PromiseLike<{ error: unknown }>,
@@ -176,9 +185,8 @@ async function write(
     failed = true
   }
   if (failed) return 'failed'
-  // Deleting a subject or exam also changes the lists that depend on it, so refresh every list.
   const result: WriteResult = queuedWrites > before ? 'queued' : 'synced'
-  await Promise.all(QUEUEABLE_TABLES.map((t) => mutate(t)))
+  await Promise.all(affectedTables(table).map((t) => mutate(t)))
   return result
 }
 

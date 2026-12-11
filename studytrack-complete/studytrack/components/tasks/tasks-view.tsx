@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react'
 import { ListChecks, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { mutate } from 'swr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { EmptyState, ListSkeleton, PageHeader } from '@/components/app/shared'
@@ -13,7 +12,7 @@ import { TaskDialog } from '@/components/tasks/task-dialog'
 import { TaskItem } from '@/components/tasks/task-item'
 import { useSubjectMap, useTasks } from '@/hooks/use-study-data'
 import { isDueToday, isOverdue, isThisWeek } from '@/lib/dates'
-import { createClient } from '@/lib/supabase/client'
+import { deleteRow } from '@/lib/offline-queue'
 import { cn } from '@/lib/utils'
 import type { Task } from '@/lib/types'
 
@@ -72,16 +71,20 @@ export function TasksView() {
     setDialogOpen(true)
   }
 
+  // Goes through the offline queue like every other change, so deleting also
+  // works without internet and the list updates the same way.
   async function confirmDelete() {
     if (!deleting) return
-    const supabase = createClient()
-    const { error } = await supabase.from('tasks').delete().eq('id', deleting.id)
-    if (error) {
+    const result = await deleteRow('tasks', deleting.id)
+    if (result === 'failed') {
       toast.error('Could not delete the task.')
       return
     }
-    toast.success('Task deleted')
-    await mutate('tasks')
+    toast.success(
+      result === 'queued'
+        ? 'Task deleted on this device. It will sync when you are back online.'
+        : 'Task deleted',
+    )
   }
 
   return (
