@@ -54,12 +54,15 @@ export async function POST(
       throw err;
     }
 
-    // Accuracy check against what this reviewer says. Anything unsupported is dropped.
+    // Accuracy check against everything the reviewer contains. The original quiz
+    // questions and options and the flashcard questions are part of the source too:
+    // leaving them out made new sets drawn from them get dropped as unsupported.
     const material = [
       reviewer.summary,
       reviewer.keyTerms.map((t: any) => `${t.term}: ${t.definition}`).join("\n"),
+      ...reviewer.flashcards.map((c: any) => `${c.question ?? ""} ${c.answer ?? ""}`),
+      ...reviewer.quiz.map((q: any) => [q.question ?? "", ...(q.options ?? [])].join(" ")),
       ...reviewer.quiz.map((q: any) => q.explanation ?? ""),
-      ...reviewer.flashcards.map((c: any) => c.answer ?? ""),
     ].join("\n\n");
     const checked = verifyContent(
       { summary: "", key_terms: [], flashcards: kind === "flashcards" ? items : [], quiz: kind === "quiz" ? items : [] },

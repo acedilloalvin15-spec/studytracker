@@ -1,5 +1,5 @@
 /* Focus Cadence service worker: keeps the app usable when there is no internet. */
-const VERSION = 'v5'
+const VERSION = 'v6'
 const STATIC_CACHE = `focuscadence-static-${VERSION}`
 const PAGE_CACHE = `focuscadence-pages-${VERSION}`
 const OFFLINE_URL = '/offline'
@@ -70,9 +70,16 @@ self.addEventListener('push', (event) => {
   if (!event.data) return
   event.waitUntil(
     (async () => {
-      const payload = event.data.json()
-      await self.registration.showNotification(payload.title, {
-        body: payload.body,
+      // Some senders do not send JSON. Fall back to the raw text instead of
+      // crashing here and silently dropping the notification.
+      let payload
+      try {
+        payload = event.data.json()
+      } catch {
+        payload = { title: 'Focus Cadence', body: event.data.text() }
+      }
+      await self.registration.showNotification(payload.title || 'Focus Cadence', {
+        body: payload.body ?? '',
         icon: '/icon-192.png',
         badge: '/icon-192.png',
         tag: payload.notificationKey,
