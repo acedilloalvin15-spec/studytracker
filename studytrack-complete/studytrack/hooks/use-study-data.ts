@@ -29,7 +29,7 @@ export function useTasks() {
 }
 
 export function useClasses() {
-  return useSWR<ClassSession[]>('classes', () => fetchTable<ClassSession[]>('classes', 'start_time') as Promise<ClassSession[]>)
+  return useSWR<ClassSession[]>('classes', () => fetchTable<ClassSession>('classes', 'start_time'))
 }
 
 export function useExams() {
