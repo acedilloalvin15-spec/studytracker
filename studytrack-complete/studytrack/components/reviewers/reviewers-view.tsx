@@ -172,15 +172,14 @@ function ReviewersHome() {
     <>
       <PageHeader
         title="Reviewer maker"
-        description="Give it your lesson, handout, or notes and get a summary, key terms, flashcards, and a practice quiz."
+        description="Turn your lesson or notes into a reviewer."
       />
 
       <Card className="rounded-2xl">
         <CardHeader>
           <CardTitle>Make a new reviewer</CardTitle>
           <CardDescription>
-            No AI needed. Simple rules find the headings, definitions, names, dates, and key sentences in your material and
-            build the summary, key terms, flashcards, and quiz from them. It works offline for pasted text and .txt files.
+            Turn your material into a summary, key terms, flashcards, and a quiz. Works offline for pasted text and .txt files.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -295,7 +294,7 @@ function ReviewersHome() {
           ))}
         </div>
       ) : !reviewers?.length ? (
-        <EmptyState icon={FileText} title="No reviewers yet" description="Add your first lesson above and your reviewer will be saved here." />
+        <EmptyState icon={FileText} title="No reviewers yet" description="Reviewers you make will be saved here." />
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {reviewers.map((r) => (

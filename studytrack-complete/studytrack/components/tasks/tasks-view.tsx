@@ -91,7 +91,7 @@ export function TasksView() {
     <>
       <PageHeader
         title="Deadlines"
-        description="Every assignment in one list, sorted so the urgent stuff comes first."
+        description="All your deadlines, urgent first."
         actions={
           <Button size="lg" onClick={openNew}>
             <Plus aria-hidden="true" /> Add task
@@ -149,7 +149,7 @@ export function TasksView() {
           description={
             tasks?.length
               ? 'Try a different filter or search term.'
-              : 'Add your first assignment and Focus Cadence will keep an eye on the deadline for you.'
+              : 'Add your first assignment.'
           }
           action={
             !tasks?.length && (

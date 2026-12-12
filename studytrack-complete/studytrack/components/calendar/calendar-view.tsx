@@ -145,7 +145,7 @@ export function CalendarView() {
     <>
       <PageHeader
         title="Calendar"
-        description="See deadlines, exams, class schedules, study sessions, and personal events."
+        description="Deadlines, exams, classes, and events in one calendar."
         actions={<Button size="lg" onClick={() => openNewEvent()}><Plus aria-hidden="true" /> Add event</Button>}
       />
 
@@ -207,7 +207,7 @@ export function CalendarView() {
                   )
                 })}
               </div>
-              <p className="mt-4 text-xs text-muted-foreground">Dots mark classes, deadlines, exams, study sessions, and personal events. Dots use subject colors; exams have a red ring. Select a day to view its schedule.</p>
+              <p className="mt-4 text-xs text-muted-foreground">Dots use subject colors; exams have a red ring. Tap a day to see its schedule.</p>
             </>
           )}
         </CardContent>

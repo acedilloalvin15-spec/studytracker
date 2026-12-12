@@ -150,7 +150,7 @@ export function DashboardView() {
               <EmptyState
                 icon={CheckCircle2}
                 title="Nothing due — enjoy it"
-                description="When a teacher announces a new assignment, add it here so you never lose track."
+                description="Add a task so you never miss a deadline."
                 action={<Button variant="outline" onClick={() => setAddOpen(true)}>Add a task</Button>}
                 className="border-none py-8"
               />
@@ -195,7 +195,7 @@ export function DashboardView() {
               {loadingClasses ? (
                 <ListSkeleton rows={2} />
               ) : todaysClasses.length === 0 ? (
-                <EmptyState icon={CalendarRange} title="No classes today" description="Free day! Add your timetable in Schedule to see classes here." className="border-none py-6" />
+                <EmptyState icon={CalendarRange} title="No classes today" description="Add your timetable in Schedule." className="border-none py-6" />
               ) : (
                 <ul className="flex flex-col gap-2">
                   {todaysClasses.map((c) => {
@@ -233,7 +233,7 @@ export function DashboardView() {
               {loadingSessions ? (
                 <ListSkeleton rows={2} />
               ) : todaysReview.length === 0 ? (
-                <EmptyState icon={GraduationCap} title="No review sessions today" description="Add an upcoming exam and Focus Cadence will plan your review days." className="border-none py-6" />
+                <EmptyState icon={GraduationCap} title="No review sessions today" description="Add an exam to get your review plan." className="border-none py-6" />
               ) : (
                 <ul className="flex flex-col gap-2">
                   {todaysReview.map((r) => {

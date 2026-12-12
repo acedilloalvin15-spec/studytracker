@@ -65,7 +65,7 @@ export function ScheduleView() {
     <>
       <PageHeader
         title="Weekly schedule"
-        description="Your class timetable. It repeats every week and shows up on your dashboard."
+        description="Your weekly class timetable."
         actions={
           !noSubjects && (
             <Button size="lg" onClick={() => openNew()}>
@@ -79,7 +79,7 @@ export function ScheduleView() {
         <EmptyState
           icon={BookMarked}
           title="Add a subject first"
-          description="Classes are linked to subjects, so add the subjects you take, then build your timetable."
+          description="Add a subject first, then build your timetable."
           action={
             <Link href="/subjects" className={buttonVariants()}>
               Go to Subjects
@@ -116,7 +116,7 @@ export function ScheduleView() {
             <EmptyState
               icon={CalendarRange}
               title="Your timetable is empty"
-              description="Add each class with its day and time, and Focus Cadence will show what is next every day."
+              description="Add each class with its day and time."
               action={
                 <Button onClick={() => openNew()}>
                   <Plus aria-hidden="true" /> Add your first class
