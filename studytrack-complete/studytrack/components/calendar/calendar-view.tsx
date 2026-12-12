@@ -28,6 +28,7 @@ import { ConfirmDialog } from '@/components/app/confirm-dialog'
 import { FormField } from '@/components/form-field'
 import { SelectField } from '@/components/app/select-field'
 import { PageHeader, SubjectDot } from '@/components/app/shared'
+import { useCurrentUser } from '@/components/app/user-provider'
 import { useCalendarEvents, useClasses, useExams, useReviewSessions, useSubjectMap, useSubjects, useTasks } from '@/hooks/use-study-data'
 import { DAYS, formatDue, formatTime, isoDay, toDateKey } from '@/lib/dates'
 import { deleteRow, insertRow, updateRow } from '@/lib/offline-queue'
@@ -56,6 +57,30 @@ export function CalendarView() {
   const [eventOpen, setEventOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
   const [deletingEvent, setDeletingEvent] = useState<CalendarEvent | null>(null)
+
+  // Students decide when their weekly classes appear on the calendar (for example,
+  // at the start of a semester) and remove them when it ends. The choice is
+  // remembered per account on this device; no date is assumed for them.
+  const { userId } = useCurrentUser()
+  const classesKey = `focuscadence-classes-on-calendar:${userId}`
+  const [classesOnCalendar, setClassesOnCalendar] = useState(false)
+  useEffect(() => {
+    try {
+      setClassesOnCalendar(localStorage.getItem(classesKey) === '1')
+    } catch {
+      /* storage blocked: default to hidden */
+    }
+  }, [classesKey])
+
+  function toggleClassesOnCalendar() {
+    const next = !classesOnCalendar
+    setClassesOnCalendar(next)
+    try {
+      localStorage.setItem(classesKey, next ? '1' : '0')
+    } catch {
+      /* storage blocked: the choice lasts for this visit only */
+    }
+  }
 
   const days = useMemo(
     () => eachDayOfInterval({ start: startOfWeek(month, { weekStartsOn: 1 }), end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }) }),
@@ -91,8 +116,10 @@ export function CalendarView() {
     return map
   }, [events])
 
-  const classesFor = (date: Date) =>
-    (classes ?? []).filter((c) => c.day_of_week === isoDay(date)).sort((a, b) => a.start_time.localeCompare(b.start_time))
+  const classesFor = (date: Date) => {
+    if (!classesOnCalendar) return []
+    return (classes ?? []).filter((c) => c.day_of_week === isoDay(date)).sort((a, b) => a.start_time.localeCompare(b.start_time))
+  }
 
   function itemsFor(date: Date): DayItem[] {
     const key = toDateKey(date)
@@ -146,7 +173,14 @@ export function CalendarView() {
       <PageHeader
         title="Calendar"
         description="Deadlines, exams, classes, and events in one calendar."
-        actions={<Button size="lg" onClick={() => openNewEvent()}><Plus aria-hidden="true" /> Add event</Button>}
+        actions={
+          <>
+            <Button variant="outline" size="lg" onClick={toggleClassesOnCalendar}>
+              {classesOnCalendar ? 'Remove classes from calendar' : 'Add classes to calendar'}
+            </Button>
+            <Button size="lg" onClick={() => openNewEvent()}><Plus aria-hidden="true" /> Add event</Button>
+          </>
+        }
       />
 
       <Card className="rounded-2xl">
