@@ -18,11 +18,24 @@ import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import type { ReviewerContent } from '@/lib/types'
 
+const TAB_ORDER = ['summary', 'terms', 'cards', 'quiz'] as const
+type TabKey = (typeof TAB_ORDER)[number]
+
 export function ReviewerDetail({ id }: { id: string }) {
   const router = useRouter()
   const { data: reviewer, isLoading, revalidate } = useReviewer(id)
   const subjects = useSubjectMap()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<TabKey>('summary')
+  // Which way the panel slides when the tab changes: to a tab on the right the
+  // content slides in from the right, to a tab on the left from the left.
+  const [slideDir, setSlideDir] = useState<'left' | 'right'>('right')
+
+  function changeTab(next: string | null) {
+    const key = (TAB_ORDER as readonly string[]).includes(next ?? '') ? (next as TabKey) : 'summary'
+    setSlideDir(TAB_ORDER.indexOf(key) >= TAB_ORDER.indexOf(activeTab) ? 'right' : 'left')
+    setActiveTab(key)
+  }
 
   // Just made on another device or a moment ago? Look again once.
   useEffect(() => {
@@ -85,15 +98,20 @@ export function ReviewerDetail({ id }: { id: string }) {
         }
       />
 
-      <Tabs defaultValue="summary" className="gap-4">
-        <TabsList className="h-auto w-full flex-wrap justify-start sm:w-fit">
+      <Tabs value={activeTab} onValueChange={(value) => changeTab(typeof value === 'string' ? value : null)} className="gap-4">
+        {/* One row, aligned: on phones the tabs scroll sideways instead of wrapping
+            onto a second row that overlaps the first one. */}
+        <TabsList className="w-full justify-start overflow-x-auto sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="summary">Summary</TabsTrigger>
           <TabsTrigger value="terms">Key terms ({c.key_terms.length})</TabsTrigger>
           <TabsTrigger value="cards">Flashcards ({c.flashcards.length})</TabsTrigger>
           <TabsTrigger value="quiz">Quiz ({c.quiz.length})</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="summary">
+        <TabsContent
+          value="summary"
+          className={cn('duration-300', slideDir === 'right' ? 'animate-in slide-in-from-right-4 fade-in' : 'animate-in slide-in-from-left-4 fade-in')}
+        >
           <Card className="rounded-2xl">
             <CardContent className="flex flex-col gap-4 leading-relaxed">
               {c.summary.split(/\n{2,}/).map((p, i) => (
@@ -103,7 +121,10 @@ export function ReviewerDetail({ id }: { id: string }) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="terms">
+        <TabsContent
+          value="terms"
+          className={cn('duration-300', slideDir === 'right' ? 'animate-in slide-in-from-right-4 fade-in' : 'animate-in slide-in-from-left-4 fade-in')}
+        >
           {c.key_terms.length === 0 ? (
             <p className="text-sm text-muted-foreground">No key terms were made for this file.</p>
           ) : (
@@ -118,11 +139,17 @@ export function ReviewerDetail({ id }: { id: string }) {
           )}
         </TabsContent>
 
-        <TabsContent value="cards">
+        <TabsContent
+          value="cards"
+          className={cn('duration-300', slideDir === 'right' ? 'animate-in slide-in-from-right-4 fade-in' : 'animate-in slide-in-from-left-4 fade-in')}
+        >
           <Flashcards cards={c.flashcards} />
         </TabsContent>
 
-        <TabsContent value="quiz">
+        <TabsContent
+          value="quiz"
+          className={cn('duration-300', slideDir === 'right' ? 'animate-in slide-in-from-right-4 fade-in' : 'animate-in slide-in-from-left-4 fade-in')}
+        >
           <Quiz items={c.quiz} />
         </TabsContent>
       </Tabs>
