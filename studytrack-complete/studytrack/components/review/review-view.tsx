@@ -100,7 +100,7 @@ export function ReviewView() {
     <>
       <PageHeader
         title="Review planner"
-        description="Add your exams and Focus Cadence spreads review sessions across every subject so none get forgotten."
+        description="Spread review sessions across the days before every exam."
         actions={
           !noSubjects && (
             <>
@@ -139,7 +139,7 @@ export function ReviewView() {
         <EmptyState
           icon={GraduationCap}
           title="No upcoming exams"
-          description="Add an exam date for each subject. The planner then builds a day-by-day review schedule for you."
+          description="Add an exam date and the planner builds your schedule."
           action={
             <Button onClick={() => setExamOpen(true)}>
               <Plus aria-hidden="true" /> Add your first exam
@@ -208,7 +208,7 @@ export function ReviewView() {
                 <EmptyState
                   icon={RefreshCw}
                   title="No review sessions yet"
-                  description="Press the button to build your plan from your exam dates."
+                  description="Build your plan from your exam dates."
                   action={
                     <Button onClick={() => handleRegenerate()} disabled={regenerating}>
                       {regenerating && <Loader2 className="animate-spin" aria-hidden="true" />}

@@ -47,7 +47,7 @@ export function SubjectsView() {
     <>
       <PageHeader
         title="Subjects"
-        description="Your classes and their colors. Colors show up everywhere in Focus Cadence."
+        description="Your subjects and their colors."
         actions={
           <Button size="lg" onClick={openNew}>
             <Plus aria-hidden="true" /> Add subject
@@ -64,7 +64,7 @@ export function SubjectsView() {
         <EmptyState
           icon={BookMarked}
           title="Add your first subject"
-          description="Start with the classes you're taking this semester, like Biology, Algebra II, or World History."
+          description="Add the classes you're taking this semester."
           action={
             <Button onClick={openNew}>
               <Plus aria-hidden="true" /> Add subject

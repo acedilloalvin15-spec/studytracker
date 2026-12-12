@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         <p className="mt-auto rounded-xl bg-sidebar-accent px-3 py-3 text-xs leading-relaxed text-sidebar-foreground/75">
-          Tip: add exams early so the review planner has more days to spread sessions across.
+          Tip: add exams early for a better review plan.
         </p>
       </aside>
 
