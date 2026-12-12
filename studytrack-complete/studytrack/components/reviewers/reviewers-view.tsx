@@ -280,11 +280,6 @@ function ReviewersHome() {
             </FormField>
           </div>
 
-          <p className="text-xs text-muted-foreground text-pretty">
-            No AI service reads your material. Offline, pasted text and .txt files are read on your phone. PDF and Word files are
-            read by our server and need internet, and we don&apos;t keep the file. Pictures and scanned pages can&apos;t be read.
-          </p>
-
           <Button size="lg" className="self-start" onClick={generate} disabled={busy || !ready}>
             {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}
             {busy ? 'Making your reviewer…' : 'Make reviewer'}
