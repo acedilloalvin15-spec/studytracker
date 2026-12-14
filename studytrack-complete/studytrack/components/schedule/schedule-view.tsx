@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { BookMarked, CalendarRange, Clock, Loader2, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { addDays, eachDayOfInterval, endOfWeek, format, isSameDay, isToday, parseISO, startOfWeek } from 'date-fns'
+import { BookMarked, CalendarRange, ChevronLeft, ChevronRight, Clock, Loader2, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -15,7 +16,7 @@ import { ConfirmDialog } from '@/components/app/confirm-dialog'
 import { EmptyState, PageHeader } from '@/components/app/shared'
 import { SelectField } from '@/components/app/select-field'
 import { useClasses, useSubjectMap, useSubjects } from '@/hooks/use-study-data'
-import { DAYS, formatTime, isoDay } from '@/lib/dates'
+import { formatTime, isoDay, toDateKey } from '@/lib/dates'
 import { deleteRow, insertRow, updateRow } from '@/lib/offline-queue'
 import { classSchema, type ClassValues } from '@/lib/validations'
 import { cn } from '@/lib/utils'
@@ -30,20 +31,26 @@ export function ScheduleView() {
   const { data: classes, isLoading } = useClasses()
   const { data: subjectList, isLoading: loadingSubjects } = useSubjects()
   const subjects = useSubjectMap()
-  const [selectedDay, setSelectedDay] = useState(1)
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }))
+  const [selectedDate, setSelectedDate] = useState(() => new Date())
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<ClassSession | null>(null)
   const [deleting, setDeleting] = useState<ClassSession | null>(null)
 
-  // Start on today (runs on the client only, to avoid a server/client mismatch).
-  useEffect(() => {
-    setSelectedDay(isoDay(new Date()))
-  }, [])
+  const weekDays = useMemo(
+    () => eachDayOfInterval({ start: weekStart, end: endOfWeek(weekStart, { weekStartsOn: 1 }) }),
+    [weekStart],
+  )
 
-  function openNew(day?: number) {
+  function openNew(date?: Date) {
     setEditing(null)
-    if (day) setSelectedDay(day)
+    if (date) setSelectedDate(date)
     setDialogOpen(true)
+  }
+
+  function goToday() {
+    setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))
+    setSelectedDate(new Date())
   }
 
   async function confirmDelete() {
@@ -56,16 +63,16 @@ export function ScheduleView() {
     toast.success(result === 'queued' ? 'Class removed on this device. It will sync when you are back online.' : 'Class removed')
   }
 
-  const byDay = (day: number) =>
-    (classes ?? []).filter((c) => c.day_of_week === day).sort((a, b) => a.start_time.localeCompare(b.start_time))
+  const byDate = (date: Date) =>
+    (classes ?? []).filter((c) => c.class_date === toDateKey(date)).sort((a, b) => a.start_time.localeCompare(b.start_time))
 
   const noSubjects = !loadingSubjects && !subjectList?.length
 
   return (
     <>
       <PageHeader
-        title="Weekly schedule"
-        description="Your weekly class timetable."
+        title="Schedule"
+        description="Your classes, week by week."
         actions={
           !noSubjects && (
             <Button size="lg" onClick={() => openNew()}>
@@ -79,7 +86,7 @@ export function ScheduleView() {
         <EmptyState
           icon={BookMarked}
           title="Add a subject first"
-          description="Add a subject first, then build your timetable."
+          description="Add a subject first, then plan your classes."
           action={
             <Link href="/subjects" className={buttonVariants()}>
               Go to Subjects
@@ -94,29 +101,28 @@ export function ScheduleView() {
         </div>
       ) : (
         <>
-          <div role="tablist" aria-label="Day of week" className="mb-4 flex gap-1.5 overflow-x-auto pb-1 md:hidden">
-            {DAYS.map((d) => (
-              <button
-                key={d.value}
-                type="button"
-                role="tab"
-                aria-selected={selectedDay === d.value}
-                onClick={() => setSelectedDay(d.value)}
-                className={cn(
-                  'shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
-                  selectedDay === d.value ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
-                )}
-              >
-                {d.short}
-              </button>
-            ))}
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-semibold" aria-live="polite">
+              {format(weekStart, 'MMM d')} – {format(endOfWeek(weekStart, { weekStartsOn: 1 }), 'MMM d, yyyy')}
+            </h2>
+            <div className="flex items-center gap-1">
+              <Button variant="outline" size="sm" onClick={goToday}>
+                Today
+              </Button>
+              <Button variant="ghost" size="icon" aria-label="Previous week" onClick={() => setWeekStart((w) => addDays(w, -7))}>
+                <ChevronLeft aria-hidden="true" />
+              </Button>
+              <Button variant="ghost" size="icon" aria-label="Next week" onClick={() => setWeekStart((w) => addDays(w, 7))}>
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            </div>
           </div>
 
           {!classes?.length && (
             <EmptyState
               icon={CalendarRange}
-              title="Your timetable is empty"
-              description="Add each class with its day and time."
+              title="No classes yet"
+              description="Add each class with its date and time."
               action={
                 <Button onClick={() => openNew()}>
                   <Plus aria-hidden="true" /> Add your first class
@@ -126,23 +132,40 @@ export function ScheduleView() {
             />
           )}
 
+          <div role="tablist" aria-label="Day of week" className="mb-4 flex gap-1.5 overflow-x-auto pb-1 md:hidden">
+            {weekDays.map((date) => (
+              <button
+                key={date.toISOString()}
+                type="button"
+                role="tab"
+                aria-selected={isSameDay(date, selectedDate)}
+                onClick={() => setSelectedDate(date)}
+                className={cn(
+                  'shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors',
+                  isSameDay(date, selectedDate) ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
+                )}
+              >
+                {format(date, 'EEE d')}
+              </button>
+            ))}
+          </div>
+
           <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
-            {DAYS.map((d) => {
-              const items = byDay(d.value)
-              const isToday = d.value === isoDay(new Date())
+            {weekDays.map((date) => {
+              const items = byDate(date)
               return (
                 <section
-                  key={d.value}
-                  aria-label={d.long}
-                  className={cn('flex-col gap-2 rounded-2xl border bg-card p-3', selectedDay === d.value ? 'flex' : 'hidden md:flex')}
+                  key={date.toISOString()}
+                  aria-label={format(date, 'EEEE, MMMM d')}
+                  className={cn('flex-col gap-2 rounded-2xl border bg-card p-3', isSameDay(date, selectedDate) ? 'flex' : 'hidden md:flex')}
                 >
                   <div className="flex items-center justify-between">
-                    <h2 className={cn('text-sm font-semibold', isToday && 'text-primary')}>
-                      <span className="md:hidden">{d.long}</span>
-                      <span className="hidden md:inline">{d.short}</span>
-                      {isToday && <span className="ml-1.5 text-xs font-normal text-muted-foreground">today</span>}
+                    <h2 className={cn('text-sm font-semibold', isToday(date) && 'text-primary')}>
+                      <span className="md:hidden">{format(date, 'EEEE')}</span>
+                      <span className="hidden md:inline">{format(date, 'EEE d')}</span>
+                      {isToday(date) && <span className="ml-1.5 text-xs font-normal text-muted-foreground">today</span>}
                     </h2>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Add class on ${d.long}`} onClick={() => openNew(d.value)}>
+                    <Button variant="ghost" size="icon-sm" aria-label={`Add class on ${format(date, 'EEEE, MMMM d')}`} onClick={() => openNew(date)}>
                       <Plus aria-hidden="true" />
                     </Button>
                   </div>
@@ -189,12 +212,12 @@ export function ScheduleView() {
         </>
       )}
 
-      <ClassDialog open={dialogOpen} onOpenChange={setDialogOpen} session={editing} defaultDay={selectedDay} />
+      <ClassDialog open={dialogOpen} onOpenChange={setDialogOpen} session={editing} defaultDate={selectedDate} />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
         title="Remove this class?"
-        description="It will be removed from your weekly schedule."
+        description="It will be removed from your schedule."
         confirmLabel="Remove"
         onConfirm={confirmDelete}
       />
@@ -206,12 +229,12 @@ function ClassDialog({
   open,
   onOpenChange,
   session,
-  defaultDay,
+  defaultDate,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   session: ClassSession | null
-  defaultDay: number
+  defaultDate: Date
 }) {
   const { data: subjects } = useSubjects()
   const {
@@ -228,19 +251,20 @@ function ClassDialog({
       session
         ? {
             subject_id: session.subject_id,
-            day_of_week: String(session.day_of_week),
+            class_date: session.class_date,
             start_time: session.start_time.slice(0, 5),
             end_time: session.end_time.slice(0, 5),
             room: session.room ?? '',
           }
-        : { subject_id: '', day_of_week: String(defaultDay), start_time: '08:00', end_time: '09:00', room: '' },
+        : { subject_id: '', class_date: format(defaultDate, 'yyyy-MM-dd'), start_time: '08:00', end_time: '09:00', room: '' },
     )
-  }, [open, session, defaultDay, reset])
+  }, [open, session, defaultDate, reset])
 
   async function onSubmit(values: ClassValues) {
     const payload = {
       subject_id: values.subject_id,
-      day_of_week: Number(values.day_of_week),
+      class_date: values.class_date,
+      day_of_week: isoDay(parseISO(values.class_date)),
       start_time: withSeconds(values.start_time),
       end_time: withSeconds(values.end_time),
       room: values.room?.trim() || null,
@@ -266,7 +290,7 @@ function ClassDialog({
       <DialogContent className="h-[min(42rem,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{session ? 'Edit class' : 'Add a class'}</DialogTitle>
-          <DialogDescription>This class repeats every week on the day you choose.</DialogDescription>
+          <DialogDescription>Shows on your calendar on this date only.</DialogDescription>
         </DialogHeader>
         <form
           id="class-form"
@@ -290,19 +314,8 @@ function ClassDialog({
               )}
             />
           </FormField>
-          <FormField id="class_day" label="Day" error={errors.day_of_week?.message}>
-            <Controller
-              control={control}
-              name="day_of_week"
-              render={({ field }) => (
-                <SelectField
-                  id="class_day"
-                  value={field.value}
-                  onChange={field.onChange}
-                  options={DAYS.map((d) => ({ value: String(d.value), label: d.long }))}
-                />
-              )}
-            />
+          <FormField id="class_date" label="Date" error={errors.class_date?.message}>
+            <Input id="class_date" type="date" className="h-10" aria-invalid={!!errors.class_date} {...register('class_date')} />
           </FormField>
           <div className="grid grid-cols-2 gap-4">
             <FormField id="start_time" label="Starts" error={errors.start_time?.message}>

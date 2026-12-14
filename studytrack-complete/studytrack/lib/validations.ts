@@ -51,7 +51,7 @@ export const taskSchema = z.object({
 export const classSchema = z
   .object({
     subject_id: z.string().min(1, 'Choose a subject'),
-    day_of_week: z.string().min(1, 'Choose a day'),
+    class_date: z.string().min(1, 'Pick the class date'),
     start_time: z.string().min(1, 'Start time is required'),
     end_time: z.string().min(1, 'End time is required'),
     room: z.string().trim().max(40).optional(),
