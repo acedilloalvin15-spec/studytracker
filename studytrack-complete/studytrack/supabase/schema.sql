@@ -40,12 +40,13 @@ create table if not exists public.tasks (
   created_at timestamptz not null default now()
 );
 
--- ---------- classes (weekly timetable) ----------
+-- ---------- classes (one row per class meeting, on a specific date) ----------
 create table if not exists public.classes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   subject_id uuid not null references public.subjects (id) on delete cascade,
-  day_of_week smallint not null check (day_of_week between 1 and 7), -- 1 = Monday ... 7 = Sunday
+  class_date date not null default current_date,
+  day_of_week smallint not null check (day_of_week between 1 and 7), -- derived from class_date: 1 = Monday ... 7 = Sunday
   start_time time not null,
   end_time time not null,
   room text,
@@ -90,7 +91,7 @@ create table if not exists public.calendar_events (
 );
 
 create index if not exists tasks_user_due_idx on public.tasks (user_id, due_at);
-create index if not exists classes_user_day_idx on public.classes (user_id, day_of_week);
+create index if not exists classes_user_date_idx on public.classes (user_id, class_date);
 create index if not exists exams_user_date_idx on public.exams (user_id, exam_date);
 create index if not exists review_user_date_idx on public.review_sessions (user_id, session_date);
 create index if not exists calendar_events_user_date_idx on public.calendar_events (user_id, event_date);
