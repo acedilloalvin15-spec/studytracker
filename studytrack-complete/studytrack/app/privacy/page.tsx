@@ -71,10 +71,10 @@ export default function PrivacyPage() {
       <section>
         <h2>Your choices</h2>
         <ul>
-          <li>You can change your name and details in Settings.</li>
+          <li>You can change your name and details on the Profile page.</li>
           <li>You can turn off push notifications on the Notifications page or in your browser or device settings.</li>
           <li>You can delete your reviewers, tasks, and other items at any time.</li>
-          <li>You can delete your whole account in Settings. This permanently removes your data.</li>
+          <li>You can delete your whole account on the Profile page. This permanently removes your data.</li>
         </ul>
       </section>
 
