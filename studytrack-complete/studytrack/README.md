@@ -1,4 +1,4 @@
-# Study Pulse
+# Focus Cadence
 
 A free study planner for students: deadlines, weekly class schedule, exam review planner, calendar, and reminders.
 
@@ -19,7 +19,8 @@ Built with Next.js, Tailwind CSS, shadcn/ui, and Supabase (login + database).
 | `/calendar` | Monthly view of deadlines, exams, and classes |
 | `/notifications` | Upcoming and overdue reminders; mark them as read |
 | `/assistant` | Study assistant chat: asks about the app, guides students, and quizzes them on a reviewer |
-| `/settings` | Profile, reminders, theme, change password, delete account |
+| `/profile` | Your picture, name, school, and year level; delete account |
+| `/settings` | Reminders, theme, change password, and the app install |
 
 ## Set up on your computer (step by step)
 
@@ -97,20 +98,20 @@ The reviewer maker runs **without any AI and needs no API key or setup**. It rea
 - Offline, pasted text and `.txt` files use the same rules on the phone.
 - PDF and Word files are read by the server (no file is kept) and need internet. Files must be under 4 MB (a Vercel limit). Scanned pages and pictures can't be read.
 
-## Using Study Pulse on an Android phone
+## Using Focus Cadence on an Android phone
 
-Study Pulse works in any phone browser, and it can be installed like an app:
+Focus Cadence works in any phone browser, and it can be installed like an app:
 
 1. Open your live website in **Chrome** on the Android phone and log in.
 2. Tap the **three dots** at the top right.
 3. Tap **Install app** (or **Add to Home screen**), then tap **Install**.
-4. Open Study Pulse from the new icon on the home screen. It opens full screen like a normal app.
+4. Open Focus Cadence from the new icon on the home screen. It opens full screen like a normal app.
 
 It needs an internet connection to load and save data.
 
 ## Real email addresses only
 
-Study Pulse checks the email twice:
+Focus Cadence checks the email twice:
 
 1. **Before signup** (`/api/auth/check-email`): it blocks typos like `gmial.com`, common temporary-inbox sites, and domains that do not exist or cannot receive email.
 2. **After signup**: the student must click the confirmation link we email them. An address that does not exist can never be confirmed, so it can never log in. This is the part that truly proves the email is real.
@@ -123,7 +124,7 @@ To turn the confirmation on:
 
 Notes: no website can know an address is real without sending a message to it, which is why the confirmation email matters. The list of temporary-inbox sites is a short one, not complete.
 
-## Using Study Pulse offline
+## Using Focus Cadence offline
 
 - The app saves the pages you open and your latest deadlines, subjects, schedule, exams, and reviewers on the device.
 - Without internet, you can still open pages you have visited before and read your saved data. An "You're offline" note appears.

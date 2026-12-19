@@ -61,7 +61,7 @@ export function UserMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => router.push('/settings')}>
+        <DropdownMenuItem onClick={() => router.push('/profile')}>
           <UserRound aria-hidden="true" /> Profile
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push('/reviewers')}>

@@ -42,7 +42,7 @@ export default function TermsPage() {
       <section>
         <h2>Your account</h2>
         <p>
-          You can delete your account at any time in Settings. We may suspend accounts that break these terms.
+          You can delete your account at any time on the Profile page. We may suspend accounts that break these terms.
         </p>
       </section>
 
