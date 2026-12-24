@@ -29,7 +29,7 @@ import { FormField } from '@/components/form-field'
 import { SelectField } from '@/components/app/select-field'
 import { PageHeader, SubjectDot } from '@/components/app/shared'
 import { useCalendarEvents, useClasses, useExams, useReviewSessions, useSubjectMap, useSubjects, useTasks } from '@/hooks/use-study-data'
-import { DAYS, formatDue, formatTime, isoDay, toDateKey } from '@/lib/dates'
+import { DAYS, formatDue, formatTime, toDateKey } from '@/lib/dates'
 import { deleteRow, insertRow, updateRow } from '@/lib/offline-queue'
 import { calendarEventSchema, type CalendarEventValues } from '@/lib/validations'
 import { cn } from '@/lib/utils'
@@ -92,7 +92,7 @@ export function CalendarView() {
   }, [events])
 
   const classesFor = (date: Date) =>
-    (classes ?? []).filter((c) => c.day_of_week === isoDay(date)).sort((a, b) => a.start_time.localeCompare(b.start_time))
+    (classes ?? []).filter((c) => c.class_date === toDateKey(date)).sort((a, b) => a.start_time.localeCompare(b.start_time))
 
   function itemsFor(date: Date): DayItem[] {
     const key = toDateKey(date)

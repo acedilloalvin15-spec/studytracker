@@ -26,7 +26,7 @@ import { useCurrentUser } from '@/components/app/user-provider'
 import { TaskDialog } from '@/components/tasks/task-dialog'
 import { TaskItem } from '@/components/tasks/task-item'
 import { useClasses, useExams, useReviewSessions, useSubjectMap, useTasks } from '@/hooks/use-study-data'
-import { formatTime, isDueToday, isOverdue, isThisWeek, isoDay, toDateKey } from '@/lib/dates'
+import { formatTime, isDueToday, isOverdue, isThisWeek, toDateKey } from '@/lib/dates'
 import { toggleSession } from '@/lib/review-actions'
 import { cn } from '@/lib/utils'
 
@@ -91,9 +91,8 @@ export function DashboardView() {
   const weekPercent = weekTotal === 0 ? 0 : Math.round((doneWeek / weekTotal) * 100)
 
   const upcoming = [...open].sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 6)
-  const today = isoDay(new Date())
-  const todaysClasses = (classes ?? []).filter((c) => c.day_of_week === today).sort((a, b) => a.start_time.localeCompare(b.start_time))
   const todayKey = toDateKey(new Date())
+  const todaysClasses = (classes ?? []).filter((c) => c.class_date === todayKey).sort((a, b) => a.start_time.localeCompare(b.start_time))
   const todaysReview = (sessions ?? []).filter((s) => s.session_date === todayKey)
   const reviewDone = todaysReview.filter((r) => r.is_done).length
   const examById = new Map((exams ?? []).map((e) => [e.id, e]))
