@@ -8,7 +8,6 @@ import {
   ListChecks,
   MessageSquare,
   Settings,
-  UserRound,
 } from 'lucide-react'
 
 export const NAV_ITEMS = [
@@ -20,7 +19,6 @@ export const NAV_ITEMS = [
   { href: '/reviewers', label: 'Reviewer', icon: FileText },
   { href: '/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/assistant', label: 'Assistant', icon: MessageSquare },
-  { href: '/profile', label: 'Profile', icon: UserRound },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
