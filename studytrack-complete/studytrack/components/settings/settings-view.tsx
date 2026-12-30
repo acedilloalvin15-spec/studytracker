@@ -33,10 +33,12 @@ export function SettingsView() {
   return (
     <>
       <PageHeader title="Settings" description="Security, reminders, and appearance." />
-      <div className="flex w-full max-w-3xl flex-col gap-4 sm:gap-6">
+      <div className="grid w-full max-w-5xl grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2">
         <PasswordCard />
-        <ReminderCard />
-        <AppearanceCard />
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+          <ReminderCard />
+          <AppearanceCard />
+        </div>
       </div>
     </>
   )
@@ -70,7 +72,7 @@ function ReminderCard() {
         <ul className="flex flex-col divide-y">
           {REMINDERS.map(({ key, label, hint }) => (
             <li key={key} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-              <div>
+              <div className="min-w-0">
                 <p id={`rem-${key}`} className="text-sm font-medium">{label}</p>
                 <p className="text-xs text-muted-foreground">{hint}</p>
               </div>
@@ -99,18 +101,20 @@ function AppearanceCard() {
         <CardTitle>Appearance</CardTitle>
         <CardDescription>Pick light, dark, or follow your device.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap items-center justify-between gap-4">
-        <SelectField
-          ariaLabel="Theme"
-          className="sm:w-56"
-          value={mounted ? theme ?? 'system' : undefined}
-          onChange={setTheme}
-          options={[
-            { value: 'system', label: 'Match my device' },
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ]}
-        />
+      <CardContent className="flex items-center justify-between gap-4">
+        <div className="min-w-0 flex-1 sm:max-w-56">
+          <SelectField
+            ariaLabel="Theme"
+            className="data-[size=default]:h-10"
+            value={mounted ? theme ?? 'system' : undefined}
+            onChange={setTheme}
+            options={[
+              { value: 'system', label: 'Match my device' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
+        </div>
         <ThemeToggle />
       </CardContent>
     </Card>
@@ -149,7 +153,7 @@ function PasswordCard() {
           <FormField id="confirm_new_password" label="Confirm new password" error={errors.confirmPassword?.message}>
             <Input id="confirm_new_password" type="password" autoComplete="new-password" className="h-10" aria-invalid={!!errors.confirmPassword} {...register('confirmPassword')} />
           </FormField>
-          <Button type="submit" className="h-10 self-start" disabled={isSubmitting}>
+          <Button type="submit" className="h-11 w-full sm:h-10 sm:w-auto sm:self-start" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
             Update password
           </Button>
