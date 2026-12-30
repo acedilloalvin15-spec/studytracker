@@ -22,10 +22,16 @@ export function ThemeToggle() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply()
 
     const box = event.currentTarget.getBoundingClientRect()
-    burstSparks(box.right - box.height / 2, box.top + box.height / 2, toDark)
+    const x = box.right - box.height / 2
+    const y = box.top + box.height / 2
+    burstSparks(x, y, toDark)
 
     // Older browsers without view transitions just switch colors right away.
     if (!document.startViewTransition) return apply()
+    // The new theme spreads out from the sun until it reaches the farthest corner.
+    root.style.setProperty('--theme-x', `${x}px`)
+    root.style.setProperty('--theme-y', `${y}px`)
+    root.style.setProperty('--theme-r', `${Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))}px`)
     root.setAttribute('data-theme-switch', '')
     const transition = document.startViewTransition(apply)
     const done = () => {

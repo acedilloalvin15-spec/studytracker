@@ -14,15 +14,15 @@ export function burstSparks(x: number, y: number, toDark: boolean) {
   ctx.lineCap = 'round'
   document.body.appendChild(canvas)
 
-  const duration = 2400
-  const sparks = Array.from({ length: 320 }, () => ({
+  const duration = 1200
+  const sparks = Array.from({ length: 110 }, () => ({
     angle: Math.random() * Math.PI * 2,
     radius: 12 + Math.random() * 14,
     push: 30 + Math.random() ** 2 * 260,
     spin: 0.8 + Math.random() * 1.6,
     hue: Math.random() * 30 - 15,
     width: 0.6 + Math.random() * 1.4,
-    delay: Math.random() * 250,
+    delay: Math.random() * 150,
   }))
   const start = performance.now()
 
@@ -32,7 +32,7 @@ export function burstSparks(x: number, y: number, toDark: boolean) {
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
 
     for (const s of sparks) {
-      const t = Math.min(Math.max((elapsed - s.delay) / (duration - 250), 0), 1)
+      const t = Math.min(Math.max((elapsed - s.delay) / (duration - 150), 0), 1)
       if (t <= 0 || t >= 1) continue
       const at = (p: number) => {
         const ease = 1 - (1 - p) ** 3
