@@ -67,7 +67,7 @@ export default function RootLayout({
       </head>
       <body>
         <SplashScreen />
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
           <Toaster richColors position="top-center" />
           <OfflineBanner />
