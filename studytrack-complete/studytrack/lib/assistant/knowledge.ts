@@ -79,7 +79,7 @@ You can change your password there too. You can add a profile picture, and you c
     id: 'offline-and-install',
     title: 'Using Focus Cadence offline and on your phone',
     keywords: ['offline', 'no internet', 'install', 'app', 'android', 'phone', 'apk', 'iphone', 'home screen', 'pwa', 'sync'],
-    body: `Focus Cadence works as a web app. You can install it on your phone's home screen from the browser menu, or download the Android app from the site.
+    body: `Focus Cadence works in your browser and as an Android app. On Android, tap your profile picture and choose Download Android app to download and install it.
 Some things work offline: you can view your data, and changes you make offline are saved and synced when you are back online.
 Making a reviewer from a PDF or Word file needs internet. Pasted text and .txt files work offline.`,
   },
@@ -172,7 +172,7 @@ To delete your account, open Settings and use the Delete account card at the bot
     id: 'howto-install',
     title: 'How to install the app on your phone',
     keywords: ['install app', 'install', 'add to home screen', 'home screen', 'download app', 'android app', 'apk', 'pwa'],
-    body: `On Android, open the site in Chrome, tap the three dots menu and choose Add to Home screen (or Install app). You can also tap your profile picture and choose Download Android app.
+    body: `On Android, open the site in your browser, tap your profile picture at the top right, and choose Download Android app.
 On iPhone, open the site in Safari, tap the Share button and choose Add to Home Screen.`,
   },
   {

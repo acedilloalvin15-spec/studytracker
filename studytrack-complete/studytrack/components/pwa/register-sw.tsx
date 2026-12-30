@@ -1,11 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
-import { startInstallCapture } from '@/lib/install'
 
 export function RegisterSW() {
   useEffect(() => {
-    startInstallCapture()
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return
     const register = () => {
       navigator.serviceWorker.register('/sw.js').catch(() => undefined)

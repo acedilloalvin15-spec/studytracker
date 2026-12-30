@@ -27,7 +27,9 @@ export function UserMenu() {
 
   // Offer the Android app file on Android phones, but not inside the installed app itself.
   useEffect(() => {
-    const standalone = window.matchMedia('(display-mode: standalone)').matches
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      document.referrer.startsWith('android-app://')
     setShowDownload(/android/i.test(navigator.userAgent) && !standalone)
   }, [])
 

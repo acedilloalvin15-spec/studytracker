@@ -1,7 +1,19 @@
 import type { MetadataRoute } from 'next'
 
+type ManifestWithRelated = Omit<
+  MetadataRoute.Manifest,
+  'related_applications' | 'prefer_related_applications'
+> & {
+  prefer_related_applications?: boolean
+  related_applications?: Array<{
+    platform: string
+    id?: string
+    url?: string
+  }>
+}
+
 export default function manifest(): MetadataRoute.Manifest {
-  return {
+  const config: ManifestWithRelated = {
     id: '/',
     name: 'Focus Cadence',
     short_name: 'Focus Cadence',
@@ -14,6 +26,13 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'portrait',
     background_color: '#ffffff',
     theme_color: '#4f46e5',
+    prefer_related_applications: true,
+    related_applications: [
+      {
+        platform: 'play',
+        id: 'app.vercel.studytracker_eight_theta.twa',
+      },
+    ],
     shortcuts: [
       { name: 'Deadlines', short_name: 'Tasks', url: '/tasks', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
       { name: 'Schedule', short_name: 'Schedule', url: '/schedule', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
@@ -25,4 +44,6 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }
+
+  return config as MetadataRoute.Manifest
 }

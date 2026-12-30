@@ -15,7 +15,6 @@ import { PageHeader } from '@/components/app/shared'
 import { SelectField } from '@/components/app/select-field'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { useCurrentUser } from '@/components/app/user-provider'
-import { InstallCard } from '@/components/pwa/install-card'
 import { createClient } from '@/lib/supabase/client'
 import { friendlyAuthError } from '@/lib/auth'
 import { saveProfilePatch } from '@/lib/profile'
@@ -33,9 +32,8 @@ const REMINDERS: { key: keyof ReminderSettings; label: string; hint: string }[] 
 export function SettingsView() {
   return (
     <>
-      <PageHeader title="Settings" description="Security, reminders, appearance, and the app install." />
+      <PageHeader title="Settings" description="Security, reminders, and appearance." />
       <div className="flex w-full max-w-3xl flex-col gap-4 sm:gap-6">
-        <InstallCard />
         <PasswordCard />
         <ReminderCard />
         <AppearanceCard />
