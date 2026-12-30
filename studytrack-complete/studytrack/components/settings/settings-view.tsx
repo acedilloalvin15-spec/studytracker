@@ -33,16 +33,12 @@ const REMINDERS: { key: keyof ReminderSettings; label: string; hint: string }[] 
 export function SettingsView() {
   return (
     <>
-      <PageHeader title="Settings" description="Reminders, appearance, password, and the app install." />
-      <div className="grid w-full max-w-5xl grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-        <div className="lg:col-span-2">
-          <InstallCard />
-        </div>
-        <div className="lg:col-span-2">
-          <ReminderCard />
-        </div>
-        <AppearanceCard />
+      <PageHeader title="Settings" description="Security, reminders, appearance, and the app install." />
+      <div className="flex w-full max-w-3xl flex-col gap-4 sm:gap-6">
+        <InstallCard />
         <PasswordCard />
+        <ReminderCard />
+        <AppearanceCard />
       </div>
     </>
   )
@@ -144,8 +140,8 @@ function PasswordCard() {
   return (
     <Card className="rounded-2xl">
       <CardHeader>
-        <CardTitle>Change password</CardTitle>
-        <CardDescription>Use at least 8 characters. If you signed in with Google, you can set a password here too.</CardDescription>
+        <CardTitle>Security</CardTitle>
+        <CardDescription>Change your password. Use at least 8 characters. If you signed in with Google, you can set a password here too.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
