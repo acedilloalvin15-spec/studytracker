@@ -5,6 +5,7 @@ import { Sparkles } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/logo'
 import { NotificationBell } from '@/components/app/notification-bell'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { UserMenu } from '@/components/app/user-menu'
 import { MOBILE_NAV, NAV_ITEMS } from '@/components/app/nav-items'
 import { cn } from '@/lib/utils'
@@ -67,7 +68,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <h1 className="hidden min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:block">
             {currentPage}
           </h1>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
             <NotificationBell />
             <UserMenu />
           </div>
