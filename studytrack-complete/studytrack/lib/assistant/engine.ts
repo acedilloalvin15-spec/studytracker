@@ -5,6 +5,8 @@ import { findHelpArticle, findHelpArticles, scoreKeywords, type HelpArticle } fr
 import { FACTS } from '@/lib/assistant/facts'
 import type { ChatTurn } from '@/lib/assistant/ai'
 import type { ReviewerContent } from '@/lib/types'
+import { generateReviewer } from '@/lib/reviewer-generator'
+import { verifyContent } from '@/lib/reviewer-verify'
 
 export type ReviewerInput = { title: string; content: ReviewerContent }
 /** An answer the owner taught Study Buddie (rows of the `assistant_knowledge` table). */
@@ -94,20 +96,51 @@ export function isReviewerRequest(message: string): boolean {
   return REVIEWER_REQUEST.test(message)
 }
 
+// Words that ask for help with the file itself and name no topic (English and Tagalog).
+const GENERAL_WORDS = new Set(
+  'explain explanation describe discuss teach help understand understanding simplify simple simpler easy easier read review lesson module topic pdf docx notes more further again detail details main idea ideas point points key important let lets us all whole thing here these ipaliwanag paliwanag mo ito to sa akin ang ng po nga paki pwede puwede'.split(' '),
+)
+
+const topicWords = (message: string) => words(message).filter((word) => !GENERAL_WORDS.has(word))
+
+/** Explains the whole file: an overview and its key terms, all taken from the file's own text. */
+function explainSource(sourceText: string, sourceName: string): { overview: string; terms: string[] } {
+  try {
+    const made = generateReviewer(sourceText, { questionCount: 5, fallbackTitle: sourceName.replace(/\.[^.]+$/, '') })
+    const { summary, key_terms } = verifyContent(made.content, sourceText).content
+    return {
+      overview: (summary ?? '').split(/\n\s*(?:Must remember|Quick check):/)[0].trim(),
+      terms: (key_terms ?? []).slice(0, 6).map((item) => `${item.term}: ${item.definition}`),
+    }
+  } catch {
+    // Too little material for a reviewer: the caller falls back to the opening sentences.
+    return { overview: '', terms: [] }
+  }
+}
+
 /** Returns source-backed excerpts only; attached-file answers never add unsupported facts. */
 export function answerFromSource(message: string, sourceText: string, sourceName: string): string {
-  const sourceSentences = sourceText
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence.length > 20)
-  const excerpts = SUMMARY_REQUEST.test(message)
-    ? sourceSentences.slice(0, 5)
-    : bestSentences(sourceText, message, 5)
-  if (!excerpts.length) {
-    return `I couldn't find an answer to that in "${sourceName}". I can only answer from the text I could read in the attached file.`
+  const list = (lines: string[]) => lines.map((line) => `- ${line}`).join('\n\n')
+  const topic = topicWords(message)
+
+  if (SUMMARY_REQUEST.test(message) || !topic.length) {
+    const { overview, terms } = explainSource(sourceText, sourceName)
+    const opening = sourceText
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((sentence) => sentence.trim())
+      .filter((sentence) => sentence.length > 20)
+      .slice(0, 5)
+    let reply = `Here's what "${sourceName}" covers:\n\n${overview || list(opening)}`
+    if (terms.length) reply += `\n\nKey terms:\n\n${list(terms)}`
+    return `${reply.slice(0, 3700)}\n\nAsk me about any part of it, or say "make a reviewer" for flashcards and a quiz.`
   }
-  const heading = SUMMARY_REQUEST.test(message) ? `Overview from "${sourceName}":` : `From "${sourceName}":`
-  return `${heading}\n\n${excerpts.map((sentence) => `- ${sentence}`).join('\n\n')}`
+
+  const excerpts = bestSentences(sourceText, topic.join(' '), 5)
+  if (excerpts.length) return `From "${sourceName}":\n\n${list(excerpts)}`
+
+  const { terms } = explainSource(sourceText, sourceName)
+  const suggestions = terms.length ? `\n\nThese are in the file:\n\n${list(terms.slice(0, 4))}` : ''
+  return `I couldn't find "${topic.join(' ')}" in "${sourceName}". Try another word from the file, or ask me to explain the whole file.${suggestions}`
 }
 
 /** Answers note questions only when a meaningful part of the question matches the reviewer. */

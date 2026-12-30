@@ -164,7 +164,7 @@ export async function POST(request: Request) {
         { status: 422 },
       )
     }
-  } else if (file) {
+  } else if (file && !/^(hi|hello|hey|thanks|thank you|salamat|ty|bye|goodbye)\b[\s!.]*$/i.test(message)) {
     reply = answerFromSource(message, sourceText, sourceName)
   } else {
     const result = await answerQuestionDetailed(message, reviewer, taught, history, personal)

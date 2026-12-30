@@ -268,8 +268,7 @@ export function AssistantView({
         ...prev.map((m) => (m.id === tempId ? { ...m, id: `saved-${tempId}` } : m)),
         data.reply ?? { id: `reply-${Date.now()}`, role: 'assistant', content: '' },
       ])
-      setAttachment((current) => (current === sentAttachment ? null : current))
-      if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+      // The file stays attached so follow-up questions are answered from it. The X button removes it.
     } catch {
       setMessages((prev) => prev.filter((m) => m.id !== tempId))
       setInput(message)
