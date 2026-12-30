@@ -13,7 +13,6 @@ import {
   GraduationCap,
   ListChecks,
   MapPin,
-  Plus,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -103,11 +102,6 @@ export function DashboardView() {
       <HeaderContent
         title={now ? `${greeting(now)}${firstName ? `, ${firstName}` : ''}` : 'Welcome'}
         description={now ? format(now, 'EEEE, MMMM d') : undefined}
-        actions={
-          <Button variant="dark" size="lg" onClick={() => setAddOpen(true)}>
-            <Plus aria-hidden="true" /> Add task
-          </Button>
-        }
       />
 
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
