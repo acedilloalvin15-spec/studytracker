@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import { FormField } from '@/components/form-field'
 import { PageHeader } from '@/components/app/shared'
 import { SelectField } from '@/components/app/select-field'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { useCurrentUser } from '@/components/app/user-provider'
 import { InstallCard } from '@/components/pwa/install-card'
 import { createClient } from '@/lib/supabase/client'
@@ -104,7 +105,7 @@ function AppearanceCard() {
         <CardTitle>Appearance</CardTitle>
         <CardDescription>Pick light, dark, or follow your device.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-wrap items-center justify-between gap-4">
         <SelectField
           ariaLabel="Theme"
           className="sm:w-56"
@@ -116,6 +117,7 @@ function AppearanceCard() {
             { value: 'dark', label: 'Dark' },
           ]}
         />
+        <ThemeToggle />
       </CardContent>
     </Card>
   )
