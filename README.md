@@ -108,11 +108,11 @@ Students can create study materials from their own learning resources.
 - Manage the email-reminder preference in settings.
 - The email-reminder switch stores the user's preference; automatic email delivery is not included.
 
-### 11. Mobile-Friendly and Installable App
+### 11. Mobile-Friendly and Android App (APK)
 
 - Use Focus Cadence in a desktop or mobile web browser.
-- Install it on a supported Android phone from the browser so it can be opened from the phone's home screen.
-- The installed experience opens in an app-like, full-screen window.
+- Download and install the Android app (APK) from the profile menu (`Download Android app`) on an Android phone.
+- The installed Android app opens in an app-like, full-screen window.
 
 ### 12. Offline Access
 
