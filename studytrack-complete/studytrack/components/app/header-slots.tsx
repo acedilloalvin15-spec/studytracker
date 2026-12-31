@@ -1,24 +1,10 @@
-'use client'
+import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 
-import { useEffect, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+// The desktop top bar already shows these page names, so they are not repeated below it.
+const SHOWN_IN_TOP_BAR = new Set(['Settings', 'Subjects', 'Schedule', 'Calendar', 'Notifications'])
 
-export const TITLE_SLOT_ID = 'app-header-title'
-export const ACTIONS_SLOT_ID = 'app-header-actions'
-
-function useSlot(id: string) {
-  const [el, setEl] = useState<HTMLElement | null>(null)
-  useEffect(() => {
-    setEl(document.getElementById(id))
-  }, [id])
-  return el
-}
-
-/**
- * Page title, description and action buttons.
- * On desktop they are placed inside the top bar (left: title, right: buttons).
- * On phones the top bar is too small, so they stay at the top of the page.
- */
+/** Page title, description and action buttons, at the top of the page on every screen size. */
 export function HeaderContent({
   title,
   description,
@@ -28,34 +14,15 @@ export function HeaderContent({
   description?: ReactNode
   actions?: ReactNode
 }) {
-  const titleEl = useSlot(TITLE_SLOT_ID)
-  const actionsEl = useSlot(ACTIONS_SLOT_ID)
+  const repeated = typeof title === 'string' && SHOWN_IN_TOP_BAR.has(title)
 
   return (
-    <>
-      {/* Phones: normal header at the top of the page */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between md:hidden">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
-          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className={cn('text-2xl font-semibold tracking-tight text-balance md:text-3xl', repeated && 'md:hidden')}>{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted-foreground md:text-base">{description}</p>}
       </div>
-
-      {/* Desktop: inside the top bar */}
-      {titleEl &&
-        createPortal(
-          <div className="min-w-0 leading-tight">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
-            {description && (
-              <p className="truncate text-sm text-muted-foreground" title={typeof description === 'string' ? description : undefined}>
-                {description}
-              </p>
-            )}
-          </div>,
-          titleEl,
-        )}
-      {actionsEl && actions && createPortal(<div className="flex items-center gap-2">{actions}</div>, actionsEl)}
-    </>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
   )
 }
