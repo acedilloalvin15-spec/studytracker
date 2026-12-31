@@ -7,7 +7,7 @@ import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 import { createClient } from '@/lib/supabase/client'
 import { useCurrentUser } from '@/components/app/user-provider'
 import { useCalendarEvents, useClasses, useExams, useReviewSessions, useSubjectMap, useTasks } from '@/hooks/use-study-data'
-import { formatDue, isoDay } from '@/lib/dates'
+import { formatDue } from '@/lib/dates'
 import type { CalendarEvent, ClassSession, Exam, ReviewSession, Task } from '@/lib/types'
 
 export type NotificationKind = 'task' | 'exam' | 'event' | 'class' | 'review'
@@ -136,22 +136,21 @@ function buildNotifications({
     })
   }
 
-  for (let offset = 0; offset < 7; offset++) {
-    const localDate = addDays(start, offset)
-    const dateKey = format(localDate, 'yyyy-MM-dd')
-    for (const session of classes.filter((item) => item.day_of_week === isoDay(localDate))) {
-      const startsAt = fromZonedTime(`${dateKey}T${session.start_time}`, timezone)
-      if (startsAt < now) continue
-      const subject = subjects.get(session.subject_id)?.name ?? 'Class'
-      add({
-        id: `class:${session.id}:${dateKey}`,
-        kind: 'class',
-        title: subject,
-        detail: `${dateDetail(startsAt, timezone)}${session.room ? ` · ${session.room}` : ''}`,
-        href: '/schedule',
-        timestamp: startsAt.getTime(),
-      })
-    }
+  // A class happens once, on its own date, so it never repeats on the same weekday.
+  const lastClassKey = format(addDays(start, 6), 'yyyy-MM-dd')
+  for (const session of classes) {
+    if (session.class_date < todayKey || session.class_date > lastClassKey) continue
+    const startsAt = fromZonedTime(`${session.class_date}T${session.start_time}`, timezone)
+    if (startsAt < now) continue
+    const subject = subjects.get(session.subject_id)?.name ?? 'Class'
+    add({
+      id: `class:${session.id}:${session.class_date}`,
+      kind: 'class',
+      title: subject,
+      detail: `${dateDetail(startsAt, timezone)}${session.room ? ` · ${session.room}` : ''}`,
+      href: '/schedule',
+      timestamp: startsAt.getTime(),
+    })
   }
 
   return items.sort((a, b) => a.timestamp - b.timestamp)
@@ -247,7 +246,16 @@ export function useNotifications() {
       timezone,
     })
     const byId = new Map(currentItems.map((item) => [item.id, item]))
+    // Saved class alerts only count while that class still exists on that date and the day is not over.
+    const todayKey = formatInTimeZone(new Date(), timezone, 'yyyy-MM-dd')
+    const liveClassKeys = new Set(
+      classes.filter((c) => c.class_date >= todayKey).map((c) => `class:${c.id}:${c.class_date}`),
+    )
     for (const event of recordedEvents ?? []) {
+      if (event.kind === 'class' && !liveClassKeys.has(event.notification_key)) continue
+      // Prefer the live item: saved text such as "Today" goes out of date.
+      const live = byId.get(event.notification_key)
+      if (live) continue
       byId.set(event.notification_key, {
         id: event.notification_key,
         kind: event.kind,

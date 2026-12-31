@@ -1,9 +1,9 @@
 import { timingSafeEqual } from 'node:crypto'
-import { addDays, addHours, differenceInCalendarDays, format, parseISO, subHours, subMinutes } from 'date-fns'
+import { addDays, addHours, differenceInCalendarDays, parseISO, subHours, subMinutes } from 'date-fns'
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
 import { createClient } from '@supabase/supabase-js'
 import { sendNotification, setVapidDetails, type PushSubscription } from 'web-push'
-import { isoDay, toDateKey } from '@/lib/dates'
+import { toDateKey } from '@/lib/dates'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -18,7 +18,7 @@ type SubjectRow = { id: string; name: string }
 type TaskRow = { id: string; user_id: string; subject_id: string | null; title: string; due_at: string; is_completed: boolean }
 type ExamRow = { id: string; user_id: string; subject_id: string; title: string | null; exam_date: string }
 type EventRow = { id: string; user_id: string; subject_id: string | null; title: string; event_date: string; start_time: string | null }
-type ClassRow = { id: string; user_id: string; subject_id: string; day_of_week: number; start_time: string; room: string | null }
+type ClassRow = { id: string; user_id: string; subject_id: string; class_date: string; start_time: string; room: string | null }
 type ReviewRow = { id: string; user_id: string; subject_id: string; session_date: string; is_done: boolean }
 type SubscriptionRow = {
   id: string
@@ -179,23 +179,19 @@ function buildCandidates(
   for (const session of classes) {
     const timezone = timezoneFor(session.user_id)
     const subjectName = subjects.get(session.subject_id) ?? 'Class'
-    const firstLocalDay = parseISO(localizedDate(now, timezone))
-    for (let offset = 0; offset < 7; offset++) {
-      const date = addDays(firstLocalDay, offset)
-      if (isoDay(date) !== session.day_of_week) continue
-      const dateKey = format(date, 'yyyy-MM-dd')
-      const startsAt = localDateTime(dateKey, session.start_time, timezone)
-      const scheduled = subMinutes(startsAt, 15)
-      add({
-        user_id: session.user_id,
-        notification_key: `class:${session.id}:${dateKey}`,
-        kind: 'class',
-        title: subjectName,
-        detail: `${whenDateTime(dateKey, session.start_time, now, timezone)}${session.room ? ` · ${session.room}` : ''}`,
-        href: '/schedule',
-        scheduled_for: scheduled.toISOString(),
-      })
-    }
+    // Only the class's own date counts. Tomorrow is included for reminders that fall just before midnight.
+    const days = dayDistance(session.class_date, now, timezone)
+    if (days < 0 || days > 1) continue
+    const startsAt = localDateTime(session.class_date, session.start_time, timezone)
+    add({
+      user_id: session.user_id,
+      notification_key: `class:${session.id}:${session.class_date}`,
+      kind: 'class',
+      title: subjectName,
+      detail: `${whenDateTime(session.class_date, session.start_time, now, timezone)}${session.room ? ` · ${session.room}` : ''}`,
+      href: '/schedule',
+      scheduled_for: subMinutes(startsAt, 15).toISOString(),
+    })
   }
 
   return [...candidates.values()]
@@ -228,7 +224,7 @@ export async function GET(request: Request) {
       admin.from('tasks').select('id, user_id, subject_id, title, due_at, is_completed').eq('is_completed', false).lte('due_at', addHours(now, 72).toISOString()).limit(5000),
       admin.from('exams').select('id, user_id, subject_id, title, exam_date').gte('exam_date', startDate).lte('exam_date', endDate).limit(5000),
       admin.from('calendar_events').select('id, user_id, subject_id, title, event_date, start_time').gte('event_date', startDate).lte('event_date', endDate).limit(5000),
-      admin.from('classes').select('id, user_id, subject_id, day_of_week, start_time, room').limit(5000),
+      admin.from('classes').select('id, user_id, subject_id, class_date, start_time, room').gte('class_date', toDateKey(addDays(now, -1))).lte('class_date', toDateKey(addDays(now, 2))).limit(5000),
       admin.from('review_sessions').select('id, user_id, subject_id, session_date, is_done').eq('is_done', false).gte('session_date', startDate).lte('session_date', endDate).limit(5000),
       admin.from('notification_subscriptions').select('id, user_id, endpoint, timezone, subscription').limit(5000),
     ])
@@ -299,8 +295,15 @@ export async function GET(request: Request) {
   }
   let pushCount = 0
   let failedCount = 0
+  const validClassKeys = new Set(
+    candidates.filter((c) => c.kind === 'class').map((c) => `${c.user_id}:${c.notification_key}`),
+  )
   for (const notification of pending ?? []) {
-    if (readSet.has(`${notification.user_id}:${notification.notification_key}`)) {
+    // Never send a saved class alert that no longer matches a class on its date.
+    const staleClass =
+      notification.notification_key.startsWith('class:') &&
+      !validClassKeys.has(`${notification.user_id}:${notification.notification_key}`)
+    if (staleClass || readSet.has(`${notification.user_id}:${notification.notification_key}`)) {
       const { error } = await admin
         .from('notification_events')
         .update({ push_sent_at: new Date().toISOString() })
