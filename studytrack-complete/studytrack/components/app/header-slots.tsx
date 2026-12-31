@@ -46,9 +46,9 @@ export function HeaderContent({
       {titleEl &&
         createPortal(
           <div className="min-w-0 leading-tight">
-            <h1 className="truncate text-lg font-semibold tracking-tight">{title}</h1>
+            <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
             {description && (
-              <p className="truncate text-xs text-muted-foreground" title={typeof description === 'string' ? description : undefined}>
+              <p className="truncate text-sm text-muted-foreground" title={typeof description === 'string' ? description : undefined}>
                 {description}
               </p>
             )}

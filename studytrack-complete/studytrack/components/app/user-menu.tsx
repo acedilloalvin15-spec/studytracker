@@ -47,8 +47,8 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="rounded-full" aria-label="Open user menu" />}>
-        <Avatar className="size-8">
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="rounded-full md:size-11" aria-label="Open user menu" />}>
+        <Avatar className="size-8 md:size-10">
           {profile.avatar_url && <AvatarImage src={profile.avatar_url} alt="" />}
           <AvatarFallback className="bg-primary/15 text-xs font-semibold text-primary">
             {initials(profile.full_name, email[0]?.toUpperCase())}

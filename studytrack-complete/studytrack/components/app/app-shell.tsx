@@ -28,9 +28,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh bg-muted/40">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-sidebar px-3 py-4 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r lg:w-72 bg-sidebar px-3 py-4 md:flex">
         <Logo href="/dashboard" compact className="px-2" />
-        <nav aria-label="App" className="mt-8 flex flex-col gap-1">
+        <nav aria-label="App" className="mt-6 flex flex-col gap-1">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href)
             return (
@@ -39,12 +39,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground',
                   active && 'bg-sidebar-primary/10 text-sidebar-primary hover:bg-sidebar-primary/15 hover:text-sidebar-primary',
                 )}
               >
                 <span className="relative">
-                  <Icon className="size-4.5" aria-hidden="true" />
+                  <Icon className="size-5.5" aria-hidden="true" />
                   {href === '/assistant' && (
                     <span className="absolute -top-2 -right-7 rounded-full bg-amber-300 px-1 py-0.5 text-[8px] leading-none font-bold text-amber-950">
                       BETA
@@ -56,18 +56,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )
           })}
         </nav>
-        <p className="mt-auto rounded-xl bg-sidebar-accent px-3 py-3 text-xs leading-relaxed text-sidebar-foreground/75">
+        <p className="mt-auto rounded-xl bg-sidebar-accent px-3 py-3 text-sm leading-relaxed text-sidebar-foreground/75">
           Tip: add exams early for a better review plan.
         </p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/85 px-4 backdrop-blur md:h-16 md:justify-between md:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/85 px-4 backdrop-blur md:h-20 md:justify-between md:px-8">
           <Logo href="/dashboard" className="md:hidden" />
-          <h1 className="hidden min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:block">
+          <h1 className="hidden min-w-0 flex-1 truncate text-2xl font-semibold tracking-tight md:block">
             {currentPage}
           </h1>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 md:gap-3">
             <NotificationBell />
             <UserMenu />
           </div>

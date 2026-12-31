@@ -16,8 +16,8 @@ export function Logo({
   compact?: boolean
   mobileCompact?: boolean
 }) {
-  const markSize = mobileCompact ? 'h-5 sm:h-8' : compact ? 'h-6' : 'h-7 sm:h-8'
-  const wordmarkSize = mobileCompact ? 'h-[8px] sm:h-3.5' : compact ? 'h-[10px]' : 'h-[11px] sm:h-3.5'
+  const markSize = mobileCompact ? 'h-5 sm:h-8' : compact ? 'h-7 lg:h-8' : 'h-7 sm:h-8'
+  const wordmarkSize = mobileCompact ? 'h-[8px] sm:h-3.5' : compact ? 'h-[10px] lg:h-3' : 'h-[11px] sm:h-3.5'
 
   return (
     <Link href={href} aria-label="Focus Cadence" className={cn('flex items-center', mobileCompact ? 'gap-1.5 sm:gap-2.5' : compact ? 'gap-2' : 'gap-2 sm:gap-2.5', className)}>

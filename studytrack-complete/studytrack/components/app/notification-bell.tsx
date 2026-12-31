@@ -49,12 +49,12 @@ export function NotificationBell() {
           <Button
             variant="ghost"
             size="icon"
-            className="relative"
+            className="relative md:size-11"
             aria-label={`Notifications, ${badgeCount} unread`}
           />
         }
       >
-        <Bell className="size-4.5" aria-hidden="true" />
+        <Bell className="size-4.5 md:size-6" aria-hidden="true" />
         {badgeCount > 0 && (
           <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-urgent px-1 text-[10px] leading-4 font-semibold text-white">
             {badgeCount > 9 ? '9+' : badgeCount}
